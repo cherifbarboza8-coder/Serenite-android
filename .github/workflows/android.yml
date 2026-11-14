@@ -19,6 +19,18 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
       - run: npm ci && npx cap sync android
         working-directory: Serenite-Android-native
+      - name: Compiler et vérifier l’APK de test indépendant
+        working-directory: Serenite-Android-native/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: serenite-apk-test
+          path: Serenite-Android-native/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Compiler et signer avec la clé existante
         working-directory: Serenite-Android-native/android
         env:
