@@ -1,53 +1,32 @@
-name: Android (APK de test + AAB signé)
-on:
-  workflow_dispatch:
-permissions:
-  contents: read
+name: Android
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: Serenite-Android-native
     steps:
       - uses: actions/checkout@v4
-      - name: Ouvrir le projet Android
-        working-directory: .
-        run: unzip -q Serenite-Android-native_v2.zip
+      - run: unzip -q Serenite-Android-native_v2.zip
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependenccy-path: Serenite-Android-native/package-lock.json
+        with: {node-version: 22}
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
+        with: {distribution: temurin, java-version: 21}
       - uses: android-actions/setup-android@v3
-      - name: Vérifier les secrets
+      - run: npm ci && npx cap sync android
+        working-directory: Serenite-Android-native
+      - name: Compiler et signer
+        working-directory: Serenite-Android-native/android
         env:
           KS: ${{ secrets.KEYSTORE_BASE64 }}
-          KSP: ${{ secrets.KEYSTORE_PASSWORD }}
-          KP: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          for v in KS KSP KP; do [ -n "${!v}" ] || { echo "Secret manquant : $v"; exit 1; }; done
-      - name: Préparer Android
-        run: npm ci && npx cap sync android
-      - name: Restaurer temporairement la clé
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          umask 077
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/app/signing.keystore
-      - name: Compiler APK et AAB signés
-        working-directory: Serenite-Android-native/android
-        run: chmod +x gradlew && ./gradlew assembleRelease bundleRelease --no-daemon
-        env:
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASS: ${{ secrets.KEY_PASSWORD }}
-      - name: Supprimer la clé
-        if: always()
-        working-directory: .
+        run: |
+          for v in KS KS_PASS KEY_PASS; do [ -n "${!v}" ] || { echo "Secret manquant : $v"; exit 1; }; done
+          umask 077
+          printf '%s' "$KS" | base64 --decode > app/signing.keystore
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon
+      - if: always()
         run: rm -f Serenite-Android-native/android/app/signing.keystore
       - uses: actions/upload-artifact@v4
         with:
