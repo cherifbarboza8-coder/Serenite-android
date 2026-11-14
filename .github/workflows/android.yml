@@ -3,18 +3,23 @@ on: {workflow_dispatch: {}}
 permissions: {contents: read}
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with: {persist-credentials: false}
       - run: unzip -q Serenite-Android-native_v2.zip
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: {node-version: 22}
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: 21}
-      - uses: android-actions/setup-android@v3
+      - name: Préparer Android sans les anciens outils supprimés
+        run: |
+          test -n "$ANDROID_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
       - run: npm ci && npx cap sync android
         working-directory: Serenite-Android-native
-      - name: Compiler et signer
+      - name: Compiler et signer avec la clé existante
         working-directory: Serenite-Android-native/android
         env:
           KS: ${{ secrets.KEYSTORE_BASE64 }}
@@ -25,16 +30,18 @@ jobs:
           umask 077
           printf '%s' "$KS" | base64 --decode > app/signing.keystore
           chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease --no-daemon
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+          sha256sum app/build/outputs/apk/release/app-release.apk app/build/outputs/bundle/release/app-release.aab > SHA256SUMS.txt
       - if: always()
         run: rm -f Serenite-Android-native/android/app/signing.keystore
       - uses: actions/upload-artifact@v4
         with:
-          name: serenite-apk-test
-          path: Serenite-Android-native/android/app/build/outputs/apk/release/*.apk
+          name: serenite-android-signe
+          path: |
+            Serenite-Android-native/android/app/build/outputs/apk/release/*.apk
+            Serenite-Android-native/android/app/build/outputs/bundle/release/*.aab
+            Serenite-Android-native/android/SHA256SUMS.txt
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: serenite-aab-playstore
-          path: Serenite-Android-native/android/app/build/outputs/bundle/release/*.aab
-          if-no-files-found: error
+          retention-days: 14
