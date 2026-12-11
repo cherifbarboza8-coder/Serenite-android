@@ -9,6 +9,23 @@ jobs:
       - uses: actions/checkout@v5
         with: {persist-credentials: false}
       - run: unzip -q Serenite-Android-native_v2.zip
+      - name: Activer la compatibilité avec la protection automatique Play
+        run: |
+          config=Serenite-Android-native/android/variables.gradle
+          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' "$config"
+          grep -Eq 'minSdkVersion = 24$' "$config"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path('Serenite-Android-native')
+          config = root / 'capacitor.config.json'
+          data = json.loads(config.read_text())
+          data['server']['url'] = 'https://sereniteapp.com'
+          data['server']['allowNavigation'] = ['sereniteapp.com', 'www.sereniteapp.com']
+          config.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
+          gradle = root / 'android/app/build.gradle'
+          gradle.write_text(gradle.read_text().replace('versionCode 2', 'versionCode 3').replace('versionName "2.0"', 'versionName "3.0"'))
+          PY
       - uses: actions/setup-node@v5
         with: {node-version: 22}
       - uses: actions/setup-java@v5
