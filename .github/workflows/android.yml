@@ -14,17 +14,28 @@ jobs:
           config=Serenite-Android-native/android/variables.gradle
           sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' "$config"
           grep -Eq 'minSdkVersion = 24$' "$config"
+          sed -i -E 's/compileSdkVersion = [0-9]+/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/' "$config"
+          grep -Eq 'compileSdkVersion = 36$' "$config"
+          grep -Eq 'targetSdkVersion = 36$' "$config"
+          sed -i -E "s/com\.android\.tools\.build:gradle:[0-9.]+/com.android.tools.build:gradle:8.9.1/" Serenite-Android-native/android/build.gradle
+          grep -q 'com.android.tools.build:gradle:8.9.1' Serenite-Android-native/android/build.gradle
           python3 - <<'PY'
           import json
+          import re
           from pathlib import Path
           root = Path('Serenite-Android-native')
           config = root / 'capacitor.config.json'
           data = json.loads(config.read_text())
           data['server']['url'] = 'https://sereniteapp.com'
           data['server']['allowNavigation'] = ['sereniteapp.com', 'www.sereniteapp.com']
+          data.setdefault('android', {})['adjustMarginsForEdgeToEdge'] = 'force'
           config.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
           gradle = root / 'android/app/build.gradle'
-          gradle.write_text(gradle.read_text().replace('versionCode 2', 'versionCode 3').replace('versionName "2.0"', 'versionName "3.0"'))
+          source = gradle.read_text()
+          source, count = re.subn(r'(?m)^(\s*)minSdkVersion\s+[^\r\n]+', r'\g<1>minSdkVersion 24', source)
+          if count != 1:
+              raise SystemExit('Une seule déclaration minSdkVersion est requise dans app/build.gradle')
+          gradle.write_text(source.replace('versionCode 2', 'versionCode 4').replace('versionName "2.0"', 'versionName "3.0"'))
           PY
       - uses: actions/setup-node@v5
         with: {node-version: 22}
@@ -33,7 +44,7 @@ jobs:
       - name: Préparer Android sans les anciens outils supprimés
         run: |
           test -n "$ANDROID_HOME"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;35.0.0' 'platform-tools'
       - run: npm ci && npx cap sync android
         working-directory: Serenite-Android-native
       - name: Compiler et vérifier l’APK de test indépendant
