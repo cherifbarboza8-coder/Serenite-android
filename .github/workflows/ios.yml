@@ -42,7 +42,7 @@ jobs:
     steps:
       - if: env.HAS_APPLE != 'true'
         working-directory: .
-        run: echo "Secrets Apple absents : compilation App Store ignorée."
+        run: echo 'Secrets Apple absents, compilation App Store ignorée.'
       - if: env.HAS_APPLE == 'true'
         uses: actions/checkout@v5
         with: {persist-credentials: false}
