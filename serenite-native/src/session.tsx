@@ -1,0 +1,32 @@
+import type { Session } from '@supabase/supabase-js';
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { supabase } from './supabase';
+
+type Ctx = { session: Session | null | undefined; name: string; setName: (n: string) => void };
+const SessionContext = createContext<Ctx>({ session: undefined, name: '', setName: () => {} });
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [name, setName] = useState('');
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!session) return;
+    setName((session.user.user_metadata?.display_name as string) ?? '');
+    supabase
+      .from('profiles')
+      .select('display_name')
+      .eq('id', session.user.id)
+      .maybeSingle()
+      .then(({ data }) => data?.display_name && setName(data.display_name));
+  }, [session?.user.id]);
+
+  return <SessionContext.Provider value={{ session, name, setName }}>{children}</SessionContext.Provider>;
+}
+
+export const useSession = () => useContext(SessionContext);

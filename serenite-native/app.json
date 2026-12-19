@@ -3,14 +3,14 @@
     "name": "Sérénité",
     "slug": "serenite",
     "scheme": "serenite",
-    "version": "4.0.0",
+    "version": "4.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F7F3EC",
     "ios": {
       "bundleIdentifier": "app.serenite.france",
-      "buildNumber": "6",
+      "buildNumber": "7",
       "supportsTablet": false,
       "infoPlist": {
         "CFBundleDevelopmentRegion": "fr",
@@ -27,7 +27,7 @@
     },
     "android": {
       "package": "app.serenite.france",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "backgroundColor": "#1B6C8C",
         "foregroundImage": "./assets/adaptive-icon.png"
@@ -44,6 +44,7 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
+      "expo-router",
       [
         "expo-location",
         {
@@ -63,7 +64,11 @@
           "backgroundColor": "#1B6C8C"
         }
       ],
-      "./plugins/withReleaseSigning.js"
-    ]
+      "./plugins/withReleaseSigning.js",
+      "@maplibre/maplibre-react-native"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }

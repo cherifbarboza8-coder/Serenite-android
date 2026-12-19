@@ -1,6 +1,3 @@
-import { registerRootComponent } from 'expo';
-// Doit être chargé avant tout : définit la tâche GPS d'arrière-plan.
+// La tâche GPS d'arrière-plan doit être définie avant tout le reste.
 import './src/tracking';
-import App from './App';
-
-registerRootComponent(App);
+import 'expo-router/entry';
