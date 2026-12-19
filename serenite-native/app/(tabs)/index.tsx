@@ -1,148 +1,296 @@
-import * as Haptics from 'expo-haptics';
+import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { shareText } from '../../src/shared';
-import { distanceM, formatDistance } from '../../src/geo';
+import { mainNumber, shortList, useCountry } from '../../src/emergency';
+import { distanceM, fetchPois, formatDistance, LatLng, Place, Poi, PoiKind, searchPlaces } from '../../src/geo';
 import { useSession } from '../../src/session';
-import { supabase, Trip } from '../../src/supabase';
-import { colors, fonts, shadow, type } from '../../src/theme';
-import { endTrip, getActiveTrip, onTripStatusChange } from '../../src/tracking';
-import Icon from '../../src/ui/Icon';
-import Illustration from '../../src/ui/Illustration';
-import { Button, Card, Pill, tap } from '../../src/ui/kit';
-import NativeMap from '../../src/ui/NativeMap';
+import { ALL_CATEGORIES } from '../../src/shared';
+import { Incident, supabase, Trip } from '../../src/supabase';
+import { colors, fonts, radius, shadow, type } from '../../src/theme';
+import { getActiveTrip, onTripStatusChange } from '../../src/tracking';
+import Icon, { IconName } from '../../src/ui/Icon';
+import { Button, tap } from '../../src/ui/kit';
+import NativeMap, { MapPoint } from '../../src/ui/NativeMap';
 
-function greeting() {
-  const h = new Date().getHours();
-  return h < 5 || h >= 18 ? 'Bonsoir' : 'Bonjour';
-}
+type Layer = 'tout' | 'surs' | 'signalements';
+const KINDS: { id: PoiKind; label: string; icon: IconName; color: string }[] = [
+  { id: 'police', label: 'Police', icon: 'police', color: '#2F5DA8' },
+  { id: 'pharmacie', label: 'Pharmacies', icon: 'health', color: '#2E8B57' },
+  { id: 'hopital', label: 'Hôpitaux', icon: 'health', color: '#C62828' },
+  { id: 'commerce', label: 'Commerces ouverts', icon: 'shop', color: '#C98A2B' },
+  { id: 'transport', label: 'Gares', icon: 'train', color: '#6B4FA0' },
+];
+const kindOf = (k: PoiKind) => KINDS.find((x) => x.id === k)!;
 
-export default function Home() {
+type Selected = { title: string; subtitle: string; point: LatLng; color: string; icon: IconName } | null;
+
+export default function MapHome() {
   const insets = useSafeAreaInsets();
+  const country = useCountry();
   const { name } = useSession();
-  const [trip, setTrip] = useState<Trip | null | undefined>(undefined);
+  const [me, setMe] = useState<LatLng | null>(null);
+  const [center, setCenter] = useState<LatLng | null>(null);
+  const [camKey, setCamKey] = useState(0);
+  const [pois, setPois] = useState<Poi[]>([]);
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [layer, setLayer] = useState<Layer>('tout');
+  const [kinds, setKinds] = useState<PoiKind[]>(KINDS.map((k) => k.id));
+  const [showFilters, setShowFilters] = useState(false);
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<Place[]>([]);
+  const [selected, setSelected] = useState<Selected>(null);
+  const [trip, setTrip] = useState<Trip | null>(null);
 
-  const refresh = useCallback(() => {
-    getActiveTrip().then(setTrip).catch(() => setTrip(null));
+  const loadAround = useCallback(async (p: LatLng) => {
+    fetchPois(p).then(setPois).catch(() => {});
+    const d = 0.04;
+    const { data } = await supabase
+      .from('incidents')
+      .select('*')
+      .gte('lat', p.lat - d).lte('lat', p.lat + d)
+      .gte('lng', p.lng - d * 1.5).lte('lng', p.lng + d * 1.5)
+      .limit(150);
+    setIncidents((data as Incident[]) ?? []);
   }, []);
-  useFocusEffect(refresh);
-  useEffect(() => onTripStatusChange(refresh), [refresh]);
+
+  const locate = useCallback(async () => {
+    const perm = await Location.requestForegroundPermissionsAsync();
+    if (perm.status !== 'granted') return;
+    const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    const p = { lat: l.coords.latitude, lng: l.coords.longitude };
+    setMe(p);
+    setCenter(p);
+    setCamKey((k) => k + 1);
+    loadAround(p);
+  }, [loadAround]);
+
+  useEffect(() => { locate().catch(() => {}); }, [locate]);
+  useFocusEffect(useCallback(() => { getActiveTrip().then(setTrip).catch(() => {}); }, []));
+  useEffect(() => onTripStatusChange(() => getActiveTrip().then(setTrip)), []);
+
+  // Recherche partout dans le monde.
+  useEffect(() => {
+    if (query.trim().length < 3) return setResults([]);
+    const t = setTimeout(() => searchPlaces(query, me ?? undefined).then(setResults).catch(() => setResults([])), 300);
+    return () => clearTimeout(t);
+  }, [query, me]);
+
+  const goTo = (p: Place) => {
+    tap();
+    Keyboard.dismiss();
+    setQuery(p.label);
+    setResults([]);
+    setCenter({ lat: p.lat, lng: p.lng });
+    setCamKey((k) => k + 1);
+    loadAround({ lat: p.lat, lng: p.lng });
+  };
+
+  const points: MapPoint[] = useMemo(() => {
+    const list: MapPoint[] = [];
+    if (layer !== 'signalements')
+      pois.filter((p) => kinds.includes(p.kind)).forEach((p) => {
+        const k = kindOf(p.kind);
+        list.push({ id: `poi:${p.id}`, lat: p.lat, lng: p.lng, render: () => <Marker color={k.color} icon={k.icon} /> });
+      });
+    if (layer !== 'surs')
+      incidents.forEach((i) => list.push({ id: `inc:${i.id}`, lat: i.lat, lng: i.lng, render: () => <Marker color={colors.accent} icon="warning" small /> }));
+    return list;
+  }, [pois, incidents, layer, kinds]);
+
+  const onPoint = (id: string) => {
+    tap();
+    if (id.startsWith('poi:')) {
+      const p = pois.find((x) => `poi:${x.id}` === id);
+      if (!p) return;
+      const k = kindOf(p.kind);
+      setSelected({ title: p.name, subtitle: `${k.label.replace(/s$/, '')}${me ? ` · ${formatDistance(distanceM(me, p))}` : ''}`, point: p, color: k.color, icon: k.icon });
+    } else {
+      const i = incidents.find((x) => `inc:${x.id}` === id);
+      if (!i) return;
+      const c = ALL_CATEGORIES.find((x) => x.id === i.category);
+      const when = new Date(i.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+      setSelected({ title: c?.label ?? 'Signalement', subtitle: `Signalé le ${when}${i.description ? ` · ${i.description}` : ''}`, point: i, color: colors.accent, icon: c?.icon ?? 'warning' });
+    }
+  };
+
+  const sos = () => {
+    const main = mainNumber(country);
+    Alert.alert(`Appeler le ${main.num} ?`, `${main.label} · ${country.name}`, [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Tous les numéros', onPress: () => router.push('/pays') },
+      { text: `Appeler le ${main.num}`, style: 'destructive', onPress: () => Linking.openURL(`tel:${main.num}`) },
+    ]);
+  };
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.bg }}
-      contentContainerStyle={[styles.page, { paddingTop: insets.top + 12 }]}
-      contentInsetAdjustmentBehavior="never"
-    >
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text style={type.caption}>{greeting()}{name ? `, ${name}` : ''}</Text>
-          <Text style={type.title}>{trip ? 'Trajet en cours' : 'Où allez-vous ?'}</Text>
+    <View style={{ flex: 1 }}>
+      <NativeMap
+        center={center}
+        cameraKey={camKey}
+        zoom={14.5}
+        showUser
+        points={points}
+        onPointPress={onPoint}
+        style={StyleSheet.absoluteFill}
+        bottomInset={90}
+      />
+
+      {/* En-tête flottant : où je suis, qui appeler, où chercher. */}
+      <View style={[styles.top, { top: insets.top + 8 }]}>
+        <View style={styles.card}>
+          <View style={styles.cardHead}>
+            <Text style={styles.headline} numberOfLines={2}>Se déplacer sereinement, partout dans le monde</Text>
+            <Pressable onPress={() => { tap(); router.push('/compte'); }} style={styles.avatar} accessibilityLabel="Mon compte">
+              <Text style={styles.avatarText}>{(name || '·').charAt(0).toUpperCase()}</Text>
+            </Pressable>
+          </View>
+          <Pressable onPress={() => { tap(); router.push('/pays'); }} style={styles.urgences} accessibilityLabel="Numéros d’urgence du pays">
+            <Text style={styles.urgLabel}>{country.flag}  Urgences {country.code === '--' ? '' : country.name}</Text>
+            <Text style={styles.urgNums}>{shortList(country).join(' · ')}</Text>
+            <Icon name="chevron" size={12} color={colors.textFaint} />
+          </Pressable>
+          <View style={styles.search}>
+            <Icon name="search" size={18} color={colors.textMuted} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Quartier, adresse, ville ou pays"
+              placeholderTextColor={colors.textFaint}
+              style={styles.searchInput}
+              returnKeyType="search"
+              autoCorrect={false}
+            />
+            {query ? <Pressable onPress={() => { setQuery(''); setResults([]); }} hitSlop={10}><Icon name="close" size={14} color={colors.textMuted} /></Pressable> : null}
+          </View>
+          {results.length > 0 && (
+            <View>
+              {results.slice(0, 5).map((r, i) => (
+                <Pressable key={`${r.lat}${r.lng}${i}`} onPress={() => goTo(r)} style={styles.result}>
+                  <Icon name="pin" size={18} color={colors.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={type.heading} numberOfLines={1}>{r.label}</Text>
+                    <Text style={type.caption} numberOfLines={1}>{r.detail}</Text>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          )}
         </View>
-        <Pressable onPress={() => { tap(); router.push('/compte'); }} hitSlop={10} accessibilityLabel="Mon compte" style={styles.avatar}>
-          <Text style={styles.avatarText}>{(name || '?').charAt(0).toUpperCase()}</Text>
-        </Pressable>
-      </View>
-      {trip === undefined ? null : trip ? <ActiveTrip trip={trip} onEnded={refresh} /> : <Idle />}
-    </ScrollView>
-  );
-}
 
-function Idle() {
-  const { width } = useWindowDimensions();
-  return (
-    <View style={{ gap: 22 }}>
-      <Illustration name="NIGHT_WALK" width={width - 40} />
-      <View style={{ gap: 8 }}>
-        <Text style={type.hero}>Un proche veille sur votre retour.</Text>
-        <Text style={type.muted}>Il reçoit un lien et suit votre trajet en direct, sans rien installer. Le partage s’arrête tout seul à l’arrivée.</Text>
+        {results.length === 0 && (
+          <View style={styles.layers}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flex: 1 }}>
+              <LayerChip label="Tout" on={layer === 'tout'} onPress={() => setLayer('tout')} />
+              <LayerChip label="Lieux sûrs" dot={colors.success} on={layer === 'surs'} onPress={() => setLayer('surs')} />
+              <LayerChip label="Signalements" dot={colors.accent} on={layer === 'signalements'} onPress={() => setLayer('signalements')} />
+            </ScrollView>
+            <Pressable onPress={() => { tap(); setShowFilters(!showFilters); }} style={[styles.round, showFilters && { backgroundColor: colors.primary }]} accessibilityLabel="Choisir les lieux affichés">
+              <Icon name="sliders" size={18} color={showFilters ? '#fff' : colors.text} />
+            </Pressable>
+          </View>
+        )}
+        {showFilters && results.length === 0 && (
+          <View style={[styles.card, { gap: 4, paddingVertical: 8 }]}>
+            {KINDS.map((k) => {
+              const on = kinds.includes(k.id);
+              return (
+                <Pressable key={k.id} onPress={() => { tap(); setKinds(on ? kinds.filter((x) => x !== k.id) : [...kinds, k.id]); }} style={styles.filterRow}>
+                  <View style={[styles.filterDot, { backgroundColor: on ? k.color : colors.separator }]}><Icon name={k.icon} size={14} color="#fff" /></View>
+                  <Text style={[type.body, { flex: 1 }]}>{k.label}</Text>
+                  <Icon name={on ? 'check' : 'plus'} size={18} color={on ? colors.primary : colors.textFaint} />
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
       </View>
-      <Button title="Partager mon trajet" icon="route" onPress={() => router.push('/trajet/nouveau')} />
-      <View style={styles.note}>
-        <Icon name="lock" size={14} color={colors.textFaint} />
-        <Text style={[type.caption, { flex: 1 }]}>Votre position n’est partagée que pendant un trajet que vous démarrez.</Text>
-      </View>
+
+      <Pressable onPress={() => { tap(); locate(); }} style={[styles.round, styles.locate]} accessibilityLabel="Revenir à ma position">
+        <Icon name="locate" size={20} color={colors.primary} />
+      </Pressable>
+
+      {/* Bas d'écran : une action principale (partager), une action d'urgence (SOS). */}
+      {selected ? (
+        <View style={styles.sheet}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={[styles.sheetIcon, { backgroundColor: selected.color }]}><Icon name={selected.icon} size={20} color="#fff" /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={type.heading} numberOfLines={1}>{selected.title}</Text>
+              <Text style={type.caption} numberOfLines={2}>{selected.subtitle}</Text>
+            </View>
+            <Pressable onPress={() => setSelected(null)} hitSlop={12} accessibilityLabel="Fermer"><Icon name="close" size={16} color={colors.textMuted} /></Pressable>
+          </View>
+          <Button title="Y aller à pied" icon="walk" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${selected.point.lat},${selected.point.lng}&travelmode=walking`)} />
+        </View>
+      ) : (
+        <View style={styles.bottom}>
+          <Pressable onPress={() => { tap(); router.navigate('/trajet'); }} style={styles.share} accessibilityRole="button">
+            <View style={styles.shareIcon}><Icon name={trip ? 'navigate' : 'walk'} size={20} color="#fff" /></View>
+            <View style={{ flexShrink: 1 }}>
+              <Text style={styles.shareTitle}>{trip ? 'Trajet en cours' : 'Partager mon trajet'}</Text>
+              <Text style={styles.shareSub} numberOfLines={1}>{trip ? `${trip.contact_name || 'Vos proches'} vous suit` : 'Suivi privé par vos proches'}</Text>
+            </View>
+            {trip && <View style={styles.liveDot} />}
+          </Pressable>
+          <Pressable onPress={() => { tap(); sos(); }} style={styles.sos} accessibilityRole="button" accessibilityLabel="SOS, appeler les secours">
+            <Text style={styles.sosText}>SOS</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
 
-function ActiveTrip({ trip, onEnded }: { trip: Trip; onEnded: () => void }) {
-  const { width } = useWindowDimensions();
-  const [t, setT] = useState(trip);
-  const [path, setPath] = useState<[number, number][]>([]);
-
-  useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      const [{ data: d }, { data: pos }] = await Promise.all([
-        supabase.from('trips').select('*').eq('id', trip.id).maybeSingle(),
-        supabase.from('trip_positions').select('lat,lng').eq('trip_id', trip.id).order('recorded_at').limit(500),
-      ]);
-      if (!alive) return;
-      if (d) setT(d as Trip);
-      if (pos) setPath(pos.map((p: any) => [p.lat, p.lng]));
-      if (d && d.status !== 'active') onEnded();
-    };
-    load();
-    const id = setInterval(load, 10000);
-    return () => { alive = false; clearInterval(id); };
-  }, [trip.id, onEnded]);
-
-  const me = t.last_lat != null && t.last_lng != null ? { lat: t.last_lat, lng: t.last_lng } : null;
-  const dest = t.dest_lat != null && t.dest_lng != null ? { lat: t.dest_lat, lng: t.dest_lng } : null;
-  const points = useMemo(
-    () =>
-      dest
-        ? [{ id: 'dest', ...dest, render: () => <View style={styles.destPin}><Icon name="flag" size={16} color="#fff" /></View> }]
-        : [],
-    [dest?.lat, dest?.lng]
-  );
-
-  const finish = (status: 'arrived' | 'stopped') =>
-    Alert.alert(status === 'arrived' ? 'Bien arrivé(e) ?' : 'Arrêter le partage ?', 'Votre proche verra que le trajet est terminé.', [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: status === 'arrived' ? 'Oui, je suis arrivé(e)' : 'Arrêter',
-        style: status === 'stopped' ? 'destructive' : 'default',
-        onPress: async () => {
-          await endTrip(status);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          onEnded();
-        },
-      },
-    ]);
-
+function LayerChip({ label, on, onPress, dot }: { label: string; on: boolean; onPress: () => void; dot?: string }) {
   return (
-    <View style={{ gap: 18 }}>
-      <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-        <NativeMap center={me ?? dest} zoom={15} showUser path={path} points={points} interactive={false} style={{ height: width * 0.72 }} />
-        <View style={{ padding: 18, gap: 8 }}>
-          <Pill label="En direct" />
-          <Text style={type.title}>{t.contact_name ? `${t.contact_name} vous suit` : 'Votre proche vous suit'}</Text>
-          {t.destination_label ? (
-            <Text style={type.muted} numberOfLines={2}>
-              {t.destination_label.split(',')[0]}
-              {me && dest ? ` · encore ${formatDistance(distanceM(me, dest))}` : ''}
-            </Text>
-          ) : null}
-          {!me && <Text style={type.caption}>En attente de la première position GPS…</Text>}
-        </View>
-      </Card>
-      <Button title="Je suis arrivé(e)" icon="check" onPress={() => finish('arrived')} />
-      <Button title="Renvoyer le lien" icon="share" variant="tonal" onPress={() => Share.share({ message: shareText(t) })} />
-      <Button title="Arrêter le partage" variant="plain" onPress={() => finish('stopped')} />
+    <Pressable onPress={() => { tap(); onPress(); }} style={[styles.chip, on && { backgroundColor: colors.primaryDark }]} accessibilityState={{ selected: on }}>
+      {dot && <View style={[styles.chipDot, { backgroundColor: dot }]} />}
+      <Text style={[styles.chipText, on && { color: '#fff' }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Marker({ color, icon, small }: { color: string; icon: IconName; small?: boolean }) {
+  const s = small ? 26 : 34;
+  return (
+    <View style={[styles.marker, { width: s, height: s, borderRadius: s / 2, backgroundColor: color }]}>
+      <Icon name={icon} size={small ? 12 : 16} color="#fff" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: 20, paddingBottom: 40, gap: 22 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', ...shadow },
-  avatarText: { color: '#fff', fontFamily: fonts.title, fontSize: 17 },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
-  destPin: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff', ...shadow },
+  top: { position: 'absolute', left: 12, right: 12, gap: 10 },
+  card: { backgroundColor: colors.surface, borderRadius: radius.l, padding: 16, gap: 12, ...shadow },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headline: { flex: 1, fontFamily: fonts.display, fontSize: 19, lineHeight: 24, color: colors.text, letterSpacing: -0.2 },
+  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#fff', fontFamily: fonts.bold, fontSize: 16 },
+  urgences: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  urgLabel: { fontFamily: fonts.medium, fontSize: 15, color: colors.textMuted },
+  urgNums: { flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.danger },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#EEF1EF', borderRadius: radius.pill, paddingHorizontal: 16, height: 50 },
+  searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 17, color: colors.text },
+  result: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  layers: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 18, height: 44, ...shadow },
+  chipDot: { width: 9, height: 9, borderRadius: 5 },
+  chipText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
+  round: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...shadow },
+  locate: { position: 'absolute', right: 12, bottom: 110 },
+  filterRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  filterDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  marker: { alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff', ...shadow },
+  bottom: { position: 'absolute', left: 12, right: 12, bottom: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  share: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.primary, borderRadius: radius.pill, paddingLeft: 8, paddingRight: 20, height: 68, ...shadow },
+  shareIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  shareTitle: { fontFamily: fonts.bold, fontSize: 18, color: '#fff' },
+  shareSub: { fontFamily: fonts.body, fontSize: 14, color: 'rgba(255,255,255,0.85)' },
+  liveDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#7BE0A6', marginLeft: 'auto' },
+  sos: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', ...shadow, shadowColor: colors.danger, shadowOpacity: 0.4 },
+  sosText: { color: '#fff', fontFamily: fonts.bold, fontSize: 20, letterSpacing: 0.5 },
+  sheet: { position: 'absolute', left: 12, right: 12, bottom: 14, backgroundColor: colors.surface, borderRadius: radius.l, padding: 16, gap: 14, ...shadow },
+  sheetIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
 });
-

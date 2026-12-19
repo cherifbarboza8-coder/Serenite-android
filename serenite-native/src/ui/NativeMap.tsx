@@ -17,9 +17,11 @@ type Props = {
   onPointPress?: (id: string) => void;
   style?: StyleProp<ViewStyle>;
   interactive?: boolean;
+  cameraKey?: string | number;
+  bottomInset?: number;
 };
 
-export default function NativeMap({ center, zoom = 15, showUser, path = [], points = [], onPointPress, style, interactive = true }: Props) {
+export default function NativeMap({ center, zoom = 15, showUser, path = [], points = [], onPointPress, style, interactive = true, cameraKey, bottomInset = 0 }: Props) {
   const line = useMemo(
     () => ({
       type: 'Feature' as const,
@@ -37,14 +39,14 @@ export default function NativeMap({ center, zoom = 15, showUser, path = [], poin
         logo={false}
         compass={false}
         attribution
-        attributionPosition={{ bottom: 6, right: 8 }}
+        attributionPosition={{ bottom: 6 + bottomInset, left: 8 }}
         tintColor={colors.primary}
         dragPan={interactive}
         touchZoom={interactive}
         touchRotate={false}
         touchPitch={false}
       >
-        {center && <Camera center={[center.lng, center.lat]} zoom={zoom} duration={600} />}
+        {center && <Camera key={cameraKey} center={[center.lng, center.lat]} zoom={zoom} duration={700} padding={{ top: 0, left: 0, right: 0, bottom: bottomInset }} />}
         {showUser && <UserLocation animated accuracy />}
         {path.length > 1 && (
           <GeoJSONSource id="trajet" data={line}>

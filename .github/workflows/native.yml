@@ -12,6 +12,8 @@ jobs:
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
         with: {persist-credentials: false}
@@ -45,6 +47,19 @@ jobs:
             serenite-native/android/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
+      - name: Publier l'APK de test (version GitHub)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(node -p "require('./app.json').expo.version")
+          TAG="v$V-pilote"
+          cp android/app/build/outputs/apk/release/app-release.apk "Serenite-$V-pilote.apk"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "Serenite-$V-pilote.apk" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "Serenite-$V-pilote.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+              --title "Sérénité $V (pilote)" --notes "APK Android de test. Télécharger, ouvrir, autoriser l'installation."
+          fi
 
   ios:
     runs-on: macos-26

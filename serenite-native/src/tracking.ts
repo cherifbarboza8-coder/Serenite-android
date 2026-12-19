@@ -6,6 +6,8 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { ARRIVAL_RADIUS_M } from './config';
 import { distanceM } from './geo';
+import { cancelCheckin } from './checkin';
+import type { Transport } from './shared';
 import { supabase, Trip } from './supabase';
 
 export const LOCATION_TASK = 'serenite-trajet-gps';
@@ -70,6 +72,7 @@ export type StartTripInput = {
   destinationLabel: string;
   destLat: number | null;
   destLng: number | null;
+  transport?: Transport;
 };
 
 /** Demande les autorisations nécessaires. Renvoie false si la position est refusée. */
@@ -89,6 +92,7 @@ export async function startTrip(input: StartTripInput): Promise<Trip> {
       destination_label: input.destinationLabel || null,
       dest_lat: input.destLat,
       dest_lng: input.destLng,
+      transport: input.transport ?? 'pied',
     })
     .select()
     .single();
@@ -135,6 +139,7 @@ export async function startTrip(input: StartTripInput): Promise<Trip> {
 export async function endTrip(status: 'arrived' | 'stopped') {
   const active = await readActive();
   await AsyncStorage.removeItem(ACTIVE_KEY);
+  await cancelCheckin().catch(() => {});
   if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false)) {
     await Location.stopLocationUpdatesAsync(LOCATION_TASK).catch(() => {});
   }

@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { colors, fonts, radius, shadow, type } from '../theme';
 import Icon, { IconName } from './Icon';
@@ -125,7 +125,7 @@ export function Pill({ label, tone = 'success' }: { label: string; tone?: 'succe
 }
 
 const styles = StyleSheet.create({
-  btn: { minHeight: 56, borderRadius: radius.m, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  btn: { minHeight: 58, borderRadius: radius.pill, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   card: { backgroundColor: colors.surface, borderRadius: radius.l, padding: 20, gap: 14, ...shadow },
   field: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: radius.m, paddingHorizontal: 16, minHeight: 56, borderWidth: 1, borderColor: colors.separator },
@@ -137,4 +137,79 @@ const styles = StyleSheet.create({
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: 64 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
   dot: { width: 7, height: 7, borderRadius: 4 },
+});
+
+/** Puce sélectionnable (choix rapides). */
+export function Chip({ label, icon, selected, onPress, iconColor }: { label: string; icon?: IconName; selected?: boolean; onPress: () => void; iconColor?: string }) {
+  return (
+    <Pressable
+      onPress={() => { tap(); onPress(); }}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      style={[chip.base, selected && chip.on]}
+    >
+      {icon && <Icon name={icon} size={18} color={selected ? '#fff' : iconColor ?? colors.text} />}
+      <Text style={[chip.text, selected && { color: '#fff' }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Carte de choix avec icône (incidents, transports). */
+export function ChoiceCard({ label, icon, color, selected, onPress }: { label: string; icon: IconName; color: string; selected?: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={() => { tap(); onPress(); }} accessibilityState={{ selected }} style={[chip.card, selected && { borderColor: colors.primary, backgroundColor: colors.primaryTint }]}>
+      <Icon name={icon} size={26} color={color} />
+      <Text style={[chip.cardText]} numberOfLines={2}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Section repliable : les options secondaires restent cachées (loi de Hick). */
+export function Collapsible({ title, subtitle, children, initiallyOpen }: { title: string; subtitle?: string; children: ReactNode; initiallyOpen?: boolean }) {
+  const [open, setOpen] = useState(!!initiallyOpen);
+  return (
+    <View style={chip.collapse}>
+      <Pressable onPress={() => { tap(); setOpen(!open); }} style={chip.collapseHead} accessibilityState={{ expanded: open }}>
+        <View style={{ flex: 1 }}>
+          <Text style={type.heading}>{title}</Text>
+          {subtitle ? <Text style={type.caption}>{subtitle}</Text> : null}
+        </View>
+        <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
+          <Icon name="chevronDown" size={16} color={colors.text} />
+        </View>
+      </Pressable>
+      {open && <View style={{ paddingBottom: 16, gap: 12 }}>{children}</View>}
+    </View>
+  );
+}
+
+/** Sélecteur à deux options, façon contrôle segmenté natif. */
+export function Segmented<T extends string>({ options, value, onChange }: { options: { id: T; label: string; icon: IconName }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <View style={chip.seg}>
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <Pressable key={o.id} onPress={() => { tap(); onChange(o.id); }} style={[chip.segItem, on && chip.segOn]} accessibilityState={{ selected: on }}>
+            <Icon name={o.icon} size={17} color={on ? colors.primary : colors.textMuted} />
+            <Text style={[chip.segText, on && { color: colors.primary }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const chip = StyleSheet.create({
+  base: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 48, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.separator },
+  on: { backgroundColor: colors.primary, borderColor: colors.primary },
+  text: { fontFamily: fonts.medium, fontSize: 16, color: colors.text },
+  card: { width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, minHeight: 72, borderRadius: radius.m, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.separator },
+  cardText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, color: colors.text },
+  collapse: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.separator },
+  collapseHead: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, gap: 12 },
+  seg: { flexDirection: 'row', backgroundColor: '#E8ECEA', borderRadius: radius.pill, padding: 4 },
+  segItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, borderRadius: radius.pill },
+  segOn: { backgroundColor: colors.surface, ...shadow },
+  segText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.textMuted },
 });

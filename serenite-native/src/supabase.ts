@@ -27,6 +27,7 @@ export type Trip = {
   dest_lat: number | null;
   dest_lng: number | null;
   status: 'active' | 'arrived' | 'stopped';
+  transport?: string;
   started_at: string;
   ended_at: string | null;
   last_lat: number | null;
