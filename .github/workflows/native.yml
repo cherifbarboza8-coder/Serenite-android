@@ -1,0 +1,73 @@
+name: Appli native
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ['claude/**']
+    paths: ['serenite-native/**', '.github/workflows/native.yml']
+permissions: {contents: read}
+defaults:
+  run:
+    working-directory: serenite-native
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm, cache-dependency-path: serenite-native/package-lock.json}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 17}
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo prebuild --platform android --no-install
+      - name: Compiler et signer (clé Sérénité existante)
+        working-directory: serenite-native/android
+        env:
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          umask 077
+          if [ -n "$KS" ]; then printf '%s' "$KS" | base64 --decode > app/signing.keystore; else echo "Pas de clé : signature de test"; fi
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk | head -5 || true
+          sha256sum app/build/outputs/apk/release/app-release.apk app/build/outputs/bundle/release/app-release.aab > SHA256SUMS.txt
+      - if: always()
+        run: rm -f android/app/signing.keystore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: serenite-native-android
+          path: |
+            serenite-native/android/app/build/outputs/apk/release/app-release.apk
+            serenite-native/android/app/build/outputs/bundle/release/app-release.aab
+            serenite-native/android/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm, cache-dependency-path: serenite-native/package-lock.json}
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      - name: Compiler pour le simulateur iPhone
+        working-directory: serenite-native/ios
+        run: |
+          WS=$(ls -d *.xcworkspace | head -1); SCHEME="${WS%.xcworkspace}"
+          echo "Projet : $WS"
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+          test "${PIPESTATUS[0]}" = 0
+          cd build/Build/Products/Release-iphonesimulator && zip -qry ../../../../Serenite-simulateur.zip *.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: serenite-native-ios-simulateur
+          path: serenite-native/ios/Serenite-simulateur.zip
+          retention-days: 30

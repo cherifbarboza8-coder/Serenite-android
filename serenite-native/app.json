@@ -1,0 +1,69 @@
+{
+  "expo": {
+    "name": "Sérénité",
+    "slug": "serenite",
+    "scheme": "serenite",
+    "version": "4.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F7F3EC",
+    "ios": {
+      "bundleIdentifier": "app.serenite.france",
+      "buildNumber": "6",
+      "supportsTablet": false,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "fr",
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "location"
+        ],
+        "LSApplicationQueriesSchemes": [
+          "tel",
+          "sms",
+          "whatsapp"
+        ]
+      }
+    },
+    "android": {
+      "package": "app.serenite.france",
+      "versionCode": 6,
+      "adaptiveIcon": {
+        "backgroundColor": "#1B6C8C",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "POST_NOTIFICATIONS",
+        "VIBRATE"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Sérénité utilise votre position pour afficher les lieux utiles autour de vous et partager votre trajet avec le proche que vous choisissez.",
+          "locationAlwaysAndWhenInUsePermission": "Pendant un trajet partagé, Sérénité continue d'envoyer votre position à votre proche même écran verrouillé. Le suivi s'arrête à l'arrivée ou dès que vous arrêtez le partage.",
+          "locationAlwaysPermission": "Pendant un trajet partagé, Sérénité continue d'envoyer votre position à votre proche même écran verrouillé.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#1B6C8C"
+        }
+      ],
+      "./plugins/withReleaseSigning.js"
+    ]
+  }
+}

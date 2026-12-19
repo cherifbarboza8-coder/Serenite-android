@@ -1,0 +1,11 @@
+{
+  "cleanUrls": true,
+  "rewrites": [{ "source": "/suivi/:token", "destination": "/suivi" }],
+  "headers": [
+    { "source": "/suivi(.*)", "headers": [
+      { "key": "Referrer-Policy", "value": "no-referrer" },
+      { "key": "X-Robots-Tag", "value": "noindex" },
+      { "key": "Cache-Control", "value": "no-store" }
+    ]}
+  ]
+}

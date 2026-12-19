@@ -1,0 +1,175 @@
+// Suivi GPS d'un trajet partagé, y compris écran verrouillé.
+// Ce fichier est importé dès le démarrage (index.ts) : la tâche doit être définie
+// avant que le système ne réveille l'appli en arrière-plan.
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Location from 'expo-location';
+import * as TaskManager from 'expo-task-manager';
+import { ARRIVAL_RADIUS_M } from './config';
+import { distanceM } from './geo';
+import { supabase, Trip } from './supabase';
+
+export const LOCATION_TASK = 'serenite-trajet-gps';
+const ACTIVE_KEY = 'serenite.trajetActif';
+const PENDING_KEY = 'serenite.positionsEnAttente';
+
+type ActiveTrip = { id: string; destLat: number | null; destLng: number | null };
+type PendingPos = { trip_id: string; lat: number; lng: number; accuracy: number | null; recorded_at: string };
+
+const listeners = new Set<(status: Trip['status']) => void>();
+export function onTripStatusChange(fn: (status: Trip['status']) => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+async function readActive(): Promise<ActiveTrip | null> {
+  const raw = await AsyncStorage.getItem(ACTIVE_KEY);
+  return raw ? (JSON.parse(raw) as ActiveTrip) : null;
+}
+
+async function sendPositions(positions: PendingPos[]) {
+  const pendingRaw = await AsyncStorage.getItem(PENDING_KEY);
+  const pending: PendingPos[] = pendingRaw ? JSON.parse(pendingRaw) : [];
+  const batch = [...pending, ...positions].slice(-200);
+  if (batch.length === 0) return;
+  const { error } = await supabase.from('trip_positions').insert(batch);
+  // Sans réseau : on garde les positions pour les renvoyer au prochain point.
+  await AsyncStorage.setItem(PENDING_KEY, error ? JSON.stringify(batch) : '[]');
+}
+
+TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, async ({ data, error }) => {
+  if (error || !data?.locations?.length) return;
+  const active = await readActive();
+  if (!active) {
+    await Location.stopLocationUpdatesAsync(LOCATION_TASK).catch(() => {});
+    return;
+  }
+  const positions: PendingPos[] = data.locations.map((l) => ({
+    trip_id: active.id,
+    lat: l.coords.latitude,
+    lng: l.coords.longitude,
+    accuracy: l.coords.accuracy ?? null,
+    recorded_at: new Date(l.timestamp).toISOString(),
+  }));
+  try {
+    await sendPositions(positions);
+  } catch {
+    /* réessai au prochain point */
+  }
+  const last = positions[positions.length - 1];
+  if (active.destLat != null && active.destLng != null) {
+    const d = distanceM({ lat: last.lat, lng: last.lng }, { lat: active.destLat, lng: active.destLng });
+    if (d <= ARRIVAL_RADIUS_M) await endTrip('arrived');
+  }
+});
+
+export type StartTripInput = {
+  travelerName: string;
+  contactName: string;
+  destinationLabel: string;
+  destLat: number | null;
+  destLng: number | null;
+};
+
+/** Demande les autorisations nécessaires. Renvoie false si la position est refusée. */
+export async function ensurePermissions(): Promise<{ ok: boolean; background: boolean }> {
+  const fg = await Location.requestForegroundPermissionsAsync();
+  if (fg.status !== 'granted') return { ok: false, background: false };
+  const bg = await Location.requestBackgroundPermissionsAsync().catch(() => null);
+  return { ok: true, background: bg?.status === 'granted' };
+}
+
+export async function startTrip(input: StartTripInput): Promise<Trip> {
+  const { data, error } = await supabase
+    .from('trips')
+    .insert({
+      traveler_name: input.travelerName || null,
+      contact_name: input.contactName || null,
+      destination_label: input.destinationLabel || null,
+      dest_lat: input.destLat,
+      dest_lng: input.destLng,
+    })
+    .select()
+    .single();
+  if (error || !data) throw new Error(error?.message ?? 'Impossible de créer le trajet');
+  const trip = data as Trip;
+  await AsyncStorage.setItem(
+    ACTIVE_KEY,
+    JSON.stringify({ id: trip.id, destLat: trip.dest_lat, destLng: trip.dest_lng } satisfies ActiveTrip)
+  );
+  await AsyncStorage.setItem(PENDING_KEY, '[]');
+
+  // Première position tout de suite, pour que le proche voie quelque chose.
+  Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High })
+    .then((l) =>
+      sendPositions([
+        {
+          trip_id: trip.id,
+          lat: l.coords.latitude,
+          lng: l.coords.longitude,
+          accuracy: l.coords.accuracy ?? null,
+          recorded_at: new Date(l.timestamp).toISOString(),
+        },
+      ])
+    )
+    .catch(() => {});
+
+  await Location.startLocationUpdatesAsync(LOCATION_TASK, {
+    accuracy: Location.Accuracy.High,
+    timeInterval: 15000,
+    distanceInterval: 25,
+    showsBackgroundLocationIndicator: true,
+    pausesUpdatesAutomatically: false,
+    activityType: Location.ActivityType.Fitness,
+    foregroundService: {
+      notificationTitle: 'Trajet partagé en cours',
+      notificationBody: 'Sérénité partage votre position avec votre proche.',
+      notificationColor: '#1B6C8C',
+      killServiceOnDestroy: false,
+    },
+  });
+  return trip;
+}
+
+export async function endTrip(status: 'arrived' | 'stopped') {
+  const active = await readActive();
+  await AsyncStorage.removeItem(ACTIVE_KEY);
+  if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false)) {
+    await Location.stopLocationUpdatesAsync(LOCATION_TASK).catch(() => {});
+  }
+  if (active) {
+    try {
+      await sendPositions([]);
+    } catch {}
+    await supabase.from('trips').update({ status, ended_at: new Date().toISOString() }).eq('id', active.id);
+  }
+  listeners.forEach((fn) => fn(status));
+}
+
+/** Trajet en cours (s'il existe), relu depuis la base. */
+export async function getActiveTrip(): Promise<Trip | null> {
+  const active = await readActive();
+  if (!active) return null;
+  const { data } = await supabase.from('trips').select('*').eq('id', active.id).maybeSingle();
+  if (!data || data.status !== 'active') {
+    await AsyncStorage.removeItem(ACTIVE_KEY);
+    await Location.stopLocationUpdatesAsync(LOCATION_TASK).catch(() => {});
+    return null;
+  }
+  // Relance le suivi si le système l'a arrêté (redémarrage du téléphone, etc.).
+  if (!(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
+    await Location.startLocationUpdatesAsync(LOCATION_TASK, {
+      accuracy: Location.Accuracy.High,
+      timeInterval: 15000,
+      distanceInterval: 25,
+      showsBackgroundLocationIndicator: true,
+      foregroundService: {
+        notificationTitle: 'Trajet partagé en cours',
+        notificationBody: 'Sérénité partage votre position avec votre proche.',
+        notificationColor: '#1B6C8C',
+      },
+    }).catch(() => {});
+  }
+  return data as Trip;
+}

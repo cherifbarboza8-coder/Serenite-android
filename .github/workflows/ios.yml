@@ -1,0 +1,103 @@
+name: iOS
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ['claude/**']
+    paths: ['serenite-mobile/**', '.github/workflows/ios.yml']
+permissions: {contents: read}
+defaults:
+  run:
+    working-directory: serenite-mobile
+jobs:
+  simulateur:
+    # Compile l'appli pour le simulateur iPhone : aucun compte Apple nécessaire.
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v5
+        with: {node-version: 22}
+      - run: npm ci && npx cap sync ios
+      - name: Compiler pour le simulateur
+        working-directory: serenite-mobile/ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          cd build/Build/Products/Debug-iphonesimulator && zip -qry ../../../../Serenite-simulateur.zip App.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: serenite-ios-simulateur
+          path: serenite-mobile/ios/App/Serenite-simulateur.zip
+          retention-days: 14
+
+  app-store:
+    # Ne s'exécute que lorsque les secrets Apple sont configurés (voir LISEZ-MOI.md).
+    needs: simulateur
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      HAS_APPLE: ${{ secrets.IOS_CERT_P12_BASE64 != '' }}
+    steps:
+      - if: env.HAS_APPLE != 'true'
+        working-directory: .
+        run: echo 'Secrets Apple absents, compilation App Store ignorée.'
+      - if: env.HAS_APPLE == 'true'
+        uses: actions/checkout@v5
+        with: {persist-credentials: false}
+      - if: env.HAS_APPLE == 'true'
+        uses: actions/setup-node@v5
+        with: {node-version: 22}
+      - if: env.HAS_APPLE == 'true'
+        run: npm ci && npx cap sync ios
+      - if: env.HAS_APPLE == 'true'
+        name: Installer le certificat et le profil
+        env:
+          P12: ${{ secrets.IOS_CERT_P12_BASE64 }}
+          P12_PASS: ${{ secrets.IOS_CERT_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROFILE_BASE64 }}
+        run: |
+          KC=$RUNNER_TEMP/serenite.keychain-db; KC_PASS=$(uuidgen)
+          printf '%s' "$P12" | base64 --decode > $RUNNER_TEMP/cert.p12
+          security create-keychain -p "$KC_PASS" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KC_PASS" "$KC"
+          security import $RUNNER_TEMP/cert.p12 -P "$P12_PASS" -A -t cert -f pkcs12 -k "$KC"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KC_PASS" "$KC"
+          security list-keychains -d user -s "$KC"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          printf '%s' "$PROFILE" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/serenite.mobileprovision
+          rm -f $RUNNER_TEMP/cert.p12
+      - if: env.HAS_APPLE == 'true'
+        name: Archiver et exporter l'IPA
+        working-directory: serenite-mobile/ios/App
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          PROFILE_NAME: ${{ secrets.IOS_PROFILE_NAME }}
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
+            -archivePath build/Serenite.xcarchive -destination 'generic/platform=iOS' \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" archive
+          cat > build/export.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict><key>app.serenite.france</key><string>$PROFILE_NAME</string></dict>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath build/Serenite.xcarchive \
+            -exportOptionsPlist build/export.plist -exportPath build/ipa
+      - if: always() && env.HAS_APPLE == 'true'
+        working-directory: .
+        run: security delete-keychain $RUNNER_TEMP/serenite.keychain-db || true
+      - if: env.HAS_APPLE == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: serenite-ios-app-store
+          path: serenite-mobile/ios/App/build/ipa/*.ipa
+          retention-days: 14
