@@ -1,6 +1,13 @@
 name: Android
-on: {workflow_dispatch: {}}
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ['claude/**']
+    paths: ['serenite-mobile/**', '.github/workflows/android.yml']
 permissions: {contents: read}
+defaults:
+  run:
+    working-directory: serenite-mobile
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -8,47 +15,17 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: {persist-credentials: false}
-      - run: unzip -q Serenite-Android-native_v2.zip
-      - name: Activer la compatibilité avec la protection automatique Play
-        run: |
-          config=Serenite-Android-native/android/variables.gradle
-          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' "$config"
-          grep -Eq 'minSdkVersion = 24$' "$config"
-          sed -i -E 's/compileSdkVersion = [0-9]+/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/' "$config"
-          grep -Eq 'compileSdkVersion = 36$' "$config"
-          grep -Eq 'targetSdkVersion = 36$' "$config"
-          sed -i -E "s/com\.android\.tools\.build:gradle:[0-9.]+/com.android.tools.build:gradle:8.9.1/" Serenite-Android-native/android/build.gradle
-          grep -q 'com.android.tools.build:gradle:8.9.1' Serenite-Android-native/android/build.gradle
-          python3 - <<'PY'
-          import json
-          import re
-          from pathlib import Path
-          root = Path('Serenite-Android-native')
-          config = root / 'capacitor.config.json'
-          data = json.loads(config.read_text())
-          data['server']['url'] = 'https://sereniteapp.com'
-          data['server']['allowNavigation'] = ['sereniteapp.com', 'www.sereniteapp.com']
-          data.setdefault('android', {})['adjustMarginsForEdgeToEdge'] = 'force'
-          config.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
-          gradle = root / 'android/app/build.gradle'
-          source = gradle.read_text()
-          source, count = re.subn(r'(?m)^(\s*)minSdkVersion\s+[^\r\n]+', r'\g<1>minSdkVersion 24', source)
-          if count != 1:
-              raise SystemExit('Une seule déclaration minSdkVersion est requise dans app/build.gradle')
-          gradle.write_text(source.replace('versionCode 2', 'versionCode 4').replace('versionName "2.0"', 'versionName "3.0"'))
-          PY
       - uses: actions/setup-node@v5
         with: {node-version: 22}
       - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: 21}
-      - name: Préparer Android sans les anciens outils supprimés
+      - name: Préparer le SDK Android 36
         run: |
           test -n "$ANDROID_HOME"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;35.0.0' 'platform-tools'
       - run: npm ci && npx cap sync android
-        working-directory: Serenite-Android-native
-      - name: Compiler et vérifier l’APK de test indépendant
-        working-directory: Serenite-Android-native/android
+      - name: Compiler et vérifier l’APK de test
+        working-directory: serenite-mobile/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
@@ -56,11 +33,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: serenite-apk-test
-          path: Serenite-Android-native/android/app/build/outputs/apk/debug/app-debug.apk
+          path: serenite-mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
       - name: Compiler et signer avec la clé existante
-        working-directory: Serenite-Android-native/android
+        working-directory: serenite-mobile/android
         env:
           KS: ${{ secrets.KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -69,19 +46,18 @@ jobs:
           for v in KS KS_PASS KEY_PASS; do [ -n "${!v}" ] || { echo "Secret manquant : $v"; exit 1; }; done
           umask 077
           printf '%s' "$KS" | base64 --decode > app/signing.keystore
-          chmod +x gradlew
           ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
           jarsigner -verify app/build/outputs/bundle/release/app-release.aab
           sha256sum app/build/outputs/apk/release/app-release.apk app/build/outputs/bundle/release/app-release.aab > SHA256SUMS.txt
       - if: always()
-        run: rm -f Serenite-Android-native/android/app/signing.keystore
+        run: rm -f android/app/signing.keystore
       - uses: actions/upload-artifact@v4
         with:
           name: serenite-android-signe
           path: |
-            Serenite-Android-native/android/app/build/outputs/apk/release/*.apk
-            Serenite-Android-native/android/app/build/outputs/bundle/release/*.aab
-            Serenite-Android-native/android/SHA256SUMS.txt
+            serenite-mobile/android/app/build/outputs/apk/release/*.apk
+            serenite-mobile/android/app/build/outputs/bundle/release/*.aab
+            serenite-mobile/android/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14

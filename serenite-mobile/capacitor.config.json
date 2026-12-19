@@ -1,0 +1,32 @@
+{
+  "appId": "app.serenite.france",
+  "appName": "Sérénité",
+  "webDir": "www",
+  "backgroundColor": "#1b6c8c",
+  "server": {
+    "url": "https://sereniteapp.com",
+    "androidScheme": "https",
+    "errorPath": "offline.html",
+    "allowNavigation": ["sereniteapp.com", "www.sereniteapp.com"]
+  },
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force"
+  },
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#1b6c8c",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#1b6c8c",
+      "overlaysWebView": false
+    }
+  }
+}
