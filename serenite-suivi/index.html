@@ -1,5 +1,157 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sérénité</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:-apple-system,Roboto,sans-serif;background:#1B6C8C;color:#F7F3EC;text-align:center;padding:24px}img{width:96px;border-radius:24px}a{color:#fff}</style>
-</head><body><div><div style="font-size:64px">♥</div><h1>Sérénité</h1><p>Partagez votre trajet avec un proche.</p><p><a href="/confidentialite">Confidentialité</a> · <a href="/suppression-compte">Supprimer mon compte</a></p></div></body></html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sérénité · Rentrez l'esprit tranquille</title>
+<meta name="description" content="Sérénité : partagez votre trajet en direct avec un proche, repérez les lieux sûrs autour de vous et gardez l'aide à portée de main.">
+<meta property="og:title" content="Sérénité · Rentrez l'esprit tranquille">
+<meta property="og:description" content="Partagez votre trajet en direct avec un proche. Votre proche n'a besoin d'aucune appli.">
+<meta property="og:url" content="https://sereniteapp.com">
+<meta name="theme-color" content="#1B6C8C">
+<style>
+  :root { --bleu:#1B6C8C; --fonce:#124F68; --clair:#E3F0F5; --creme:#F7F3EC; --corail:#F2785C; --texte:#1E2A30; --gris:#5E6E76; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--texte); background:var(--creme); line-height:1.55; }
+  a { color:inherit; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 22px; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:18px 0; }
+  .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:20px; color:var(--fonce); text-decoration:none; }
+  .mark { display:inline-grid; place-items:center; width:36px; height:36px; border-radius:11px; background:linear-gradient(140deg,var(--fonce),#3BA7CF); color:#fff; font-size:18px; }
+  .pill { font-size:13px; font-weight:700; color:var(--fonce); background:var(--clair); padding:6px 12px; border-radius:20px; }
+  .hero { display:grid; grid-template-columns:1.1fr .9fr; gap:40px; align-items:center; padding:40px 0 70px; }
+  h1 { font-size:clamp(34px,5vw,54px); line-height:1.08; margin:0 0 18px; color:var(--fonce); letter-spacing:-.02em; }
+  .lead { font-size:19px; color:var(--gris); margin:0 0 26px; max-width:34em; }
+  .cta { display:flex; flex-wrap:wrap; gap:12px; }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:14px 20px; border-radius:14px; font-weight:700; text-decoration:none; }
+  .btn.p { background:var(--bleu); color:#fff; }
+  .btn.s { background:#fff; color:var(--fonce); border:1.5px solid #CFDDE3; }
+  .note { font-size:14px; color:var(--gris); margin-top:14px; }
+  .phone { justify-self:center; width:290px; border-radius:42px; background:#11161A; padding:12px; box-shadow:0 30px 60px rgba(18,79,104,.25); }
+  .screen { border-radius:32px; background:var(--creme); overflow:hidden; }
+  .map { height:250px; background:
+      radial-gradient(circle at 30% 40%, #CDE5EE 0 18%, transparent 19%),
+      linear-gradient(115deg, transparent 46%, #fff 46% 50%, transparent 50%),
+      linear-gradient(25deg, transparent 60%, #fff 60% 63%, transparent 63%),
+      #DCEBF1; position:relative; }
+  .route { position:absolute; left:22%; top:66%; width:56%; height:4px; background:var(--bleu); transform:rotate(-28deg); border-radius:4px; transform-origin:left; }
+  .dot { position:absolute; left:20%; top:63%; width:18px; height:18px; border-radius:50%; background:var(--bleu); border:3px solid #fff; box-shadow:0 0 0 8px rgba(27,108,140,.2); }
+  .flag { position:absolute; left:70%; top:28%; font-size:26px; }
+  .card { padding:16px; display:grid; gap:8px; }
+  .live { display:inline-flex; align-items:center; gap:7px; color:#2E8B57; background:#E5F4EC; font-weight:700; font-size:13px; padding:5px 10px; border-radius:16px; width:max-content; }
+  .live::before { content:""; width:8px; height:8px; border-radius:50%; background:#2E8B57; }
+  .card b { font-size:17px; }
+  .card span { font-size:13px; color:var(--gris); }
+  .fake { height:42px; border-radius:12px; background:var(--bleu); color:#fff; display:grid; place-items:center; font-weight:700; font-size:14px; }
+  section { padding:64px 0; }
+  h2 { font-size:clamp(26px,3.4vw,36px); color:var(--fonce); margin:0 0 10px; letter-spacing:-.01em; }
+  .sub { color:var(--gris); margin:0 0 34px; font-size:17px; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+  .f { background:#fff; border-radius:22px; padding:22px; }
+  .f .i { font-size:28px; }
+  .f h3 { margin:10px 0 6px; font-size:18px; }
+  .f p { margin:0; color:var(--gris); font-size:15px; }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; counter-reset:s; }
+  .step { background:var(--clair); border-radius:22px; padding:22px; }
+  .step::before { counter-increment:s; content:counter(s); display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:var(--bleu); color:#fff; font-weight:800; margin-bottom:10px; }
+  .step h3 { margin:0 0 6px; font-size:18px; }
+  .step p { margin:0; color:var(--gris); }
+  .story { background:var(--fonce); color:#EAF4F8; border-radius:30px; padding:44px; }
+  .story h2 { color:#fff; }
+  .story p { max-width:44em; font-size:17px; }
+  .warn { background:#fff; border-left:5px solid var(--corail); border-radius:16px; padding:18px 22px; color:var(--texte); }
+  footer { padding:36px 0 50px; color:var(--gris); font-size:14px; display:flex; flex-wrap:wrap; gap:18px; justify-content:space-between; }
+  footer nav { display:flex; gap:18px; flex-wrap:wrap; }
+  @media (max-width:860px) {
+    .hero { grid-template-columns:1fr; padding-top:20px; }
+    .grid { grid-template-columns:1fr 1fr; }
+    .steps { grid-template-columns:1fr; }
+    .story { padding:28px; }
+  }
+  @media (max-width:520px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="/"><span class="mark">♥</span> Sérénité</a>
+    <span class="pill">Version pilote</span>
+  </header>
+
+  <div class="hero">
+    <div>
+      <h1>Rentrez l’esprit tranquille.</h1>
+      <p class="lead">Sérénité partage votre trajet en direct avec un proche, vous montre les lieux sûrs autour de vous et garde l’aide à un geste. Pour les retours tardifs, les trajets inconnus et les voyages.</p>
+      <div class="cta">
+        <a class="btn p" href="#appli">📱 Obtenir l’appli</a>
+        <a class="btn s" href="#comment">Comment ça marche</a>
+      </div>
+      <p class="note">Votre proche n’a rien à installer : il reçoit un simple lien.</p>
+    </div>
+    <div class="phone" aria-hidden="true">
+      <div class="screen">
+        <div class="map"><div class="route"></div><div class="dot"></div><div class="flag">🏁</div></div>
+        <div class="card">
+          <span class="live">En direct</span>
+          <b>Léa est en route</b>
+          <span>Vers la maison · encore 650 m</span>
+          <div class="fake">Je suis arrivée</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Tout ce qu’il faut, rien de plus</h2>
+    <p class="sub">Pensée pour être utilisée vite, d’une main, même stressé.</p>
+    <div class="grid">
+      <div class="f"><div class="i">🧭</div><h3>Trajet partagé</h3><p>Votre proche suit votre position en direct, même téléphone en poche. Le partage s’arrête tout seul à l’arrivée.</p></div>
+      <div class="f"><div class="i">🗺️</div><h3>Repères</h3><p>Commissariats, pharmacies, hôpitaux, commerces et gares autour de vous, avec l’itinéraire à pied.</p></div>
+      <div class="f"><div class="i">⚠️</div><h3>Signalements</h3><p>Signalez un problème de façon anonyme et voyez ceux des 30 derniers jours près de vous.</p></div>
+      <div class="f"><div class="i">🆘</div><h3>Aide</h3><p>112 en un geste, numéros d’urgence, SMS au 114, envoi de votre position et faux appel pour vous éclipser.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="comment">
+  <div class="wrap">
+    <h2>Comment ça marche</h2>
+    <p class="sub">Trente secondes avant de partir.</p>
+    <div class="steps">
+      <div class="step"><h3>Choisissez où vous allez</h3><p>Une adresse, une gare, un lieu. Ajoutez le prénom de la personne qui vous suit.</p></div>
+      <div class="step"><h3>Envoyez le lien</h3><p>Par WhatsApp ou SMS. Votre proche l’ouvre dans son navigateur et vous voit avancer.</p></div>
+      <div class="step"><h3>Arrivez</h3><p>Le partage s’arrête automatiquement à destination. Votre proche est prévenu que vous êtes bien arrivé(e).</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="story">
+      <h2>Pourquoi Sérénité</h2>
+      <p>Chaque soir dans les transports, on croise des femmes, des enfants, des personnes vulnérables qui rentrent seules. Une image est restée : une femme endormie, seule dans un wagon, téléphone à la main. Sérénité est née de là, pour que personne n’ait à rentrer seul sans que quelqu’un veille.</p>
+    </div>
+  </div>
+</section>
+
+<section id="appli">
+  <div class="wrap">
+    <h2>Obtenir l’appli</h2>
+    <p class="sub">Sérénité arrive sur Android et iPhone. La version pilote est en cours de test.</p>
+    <div class="warn"><strong>Important :</strong> Sérénité ne prévient pas automatiquement la police ni les secours. En cas de danger immédiat, appelez le <a href="tel:112"><strong>112</strong></a> ou le 17. Le suivi dépend du GPS et de la connexion de votre téléphone.</div>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <span>© 2026 Sérénité</span>
+    <nav>
+      <a href="/confidentialite">Confidentialité</a>
+      <a href="/suppression-compte">Supprimer mon compte</a>
+    </nav>
+  </footer>
+</div>
+</body>
+</html>

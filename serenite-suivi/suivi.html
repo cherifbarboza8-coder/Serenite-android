@@ -16,7 +16,7 @@
   .panel { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); max-width:520px; margin:0 auto;
            background:#fff; border-radius:22px; padding:18px; box-shadow:0 6px 24px rgba(0,0,0,.18); z-index:1000; display:grid; gap:8px; }
   .brand { display:flex; align-items:center; gap:8px; font-weight:800; color:var(--fonce); }
-  .brand img { width:28px; height:28px; border-radius:8px; }
+  .logo { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:8px; background:var(--bleu); color:#fff; }
   .status { display:inline-flex; align-items:center; gap:8px; font-weight:700; padding:6px 12px; border-radius:20px; width:max-content; }
   .status.live { background:#E5F4EC; color:var(--vert); }
   .status.live::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--vert); animation:p 1.6s infinite; }
@@ -36,7 +36,7 @@
 <body>
 <div id="map"></div>
 <div class="panel">
-  <div class="brand"><span style="display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#1B6C8C;color:#fff">♥</span> Sérénité</div>
+  <div class="brand"><span class="logo">♥</span> Sérénité</div>
   <span id="status" class="status done">Chargement…</span>
   <h1 id="title">Suivi de trajet</h1>
   <p id="sub"></p>
