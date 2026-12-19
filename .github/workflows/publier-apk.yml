@@ -1,0 +1,38 @@
+name: Publier l'APK de test
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/publier-apk.yml']
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Numéro de la compilation « Appli native » à publier"
+        required: true
+      tag:
+        description: "Nom de la version"
+        required: true
+        default: "v4.0.0-pilote"
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publier:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: serenite-native-android
+          run-id: ${{ inputs.run_id || '50514824703' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: build
+      - name: Créer la version de test avec l'APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || 'v4.0.0-pilote' }}
+        run: |
+          APK=$(find build -name 'app-release.apk' | head -1)
+          cp "$APK" Serenite-4.0-pilote.apk
+          gh release create "$TAG" Serenite-4.0-pilote.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Sérénité 4.0 (pilote)" \
+            --notes "APK Android de test de la nouvelle appli native Sérénité. Sur le téléphone : télécharger le fichier, l'ouvrir et autoriser l'installation depuis cette source."
