@@ -85,7 +85,7 @@ create table public.ensemble_groups (
   line text not null check (char_length(line) between 1 and 60),
   direction text check (char_length(direction) <= 80),
   station text not null check (char_length(station) between 1 and 80),
-  depart_at timestamptz not null check (depart_at < now() + interval '24 hours'),
+  depart_at timestamptz not null check (depart_at < created_at + interval '24 hours'),
   car text check (car in ('tete','milieu','queue')),
   note text check (char_length(note) <= 200),
   created_at timestamptz not null default now()
