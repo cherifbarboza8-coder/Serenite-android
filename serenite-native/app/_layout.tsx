@@ -4,7 +4,8 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { ReactNode, useEffect } from 'react';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider, useSession } from '../src/session';
 import { colors, fonts } from '../src/theme';
@@ -24,9 +25,22 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SessionProvider>
         <StatusBar style="dark" />
-        {loaded ? <Navigator /> : null}
+        <WebFrame>{loaded ? <Navigator /> : null}</WebFrame>
       </SessionProvider>
     </SafeAreaProvider>
+  );
+}
+
+// Sur ordinateur, l'appli s'affiche dans une colonne centrée, comme sur un téléphone.
+function WebFrame({ children }: { children: ReactNode }) {
+  const { width } = useWindowDimensions();
+  if (Platform.OS !== 'web' || width < 760) return <>{children}</>;
+  return (
+    <View style={{ flex: 1, alignItems: 'center', backgroundColor: colors.primaryDark }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 480, overflow: 'hidden', backgroundColor: colors.bg, boxShadow: '0 0 60px rgba(0,0,0,.35)' } as any}>
+        {children}
+      </View>
+    </View>
   );
 }
 

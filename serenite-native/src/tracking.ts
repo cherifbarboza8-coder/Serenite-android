@@ -4,6 +4,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
+import { Platform } from 'react-native';
 import { ARRIVAL_RADIUS_M } from './config';
 import { distanceM } from './geo';
 import { activeAlertId, pushAlertPosition } from './alerts';
@@ -41,14 +42,14 @@ async function sendPositions(positions: PendingPos[]) {
   await AsyncStorage.setItem(PENDING_KEY, error ? JSON.stringify(batch) : '[]');
 }
 
-TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, async ({ data, error }) => {
+async function onLocations({ data, error }: { data?: { locations: Location.LocationObject[] }; error?: unknown }) {
   if (error || !data?.locations?.length) return;
   const active = await readActive();
   const alertId = await activeAlertId();
   const lastLoc = data.locations[data.locations.length - 1];
   if (alertId) await pushAlertPosition(lastLoc.coords.latitude, lastLoc.coords.longitude, lastLoc.coords.accuracy ?? null).catch(() => {});
   if (!active) {
-    if (!alertId) await Location.stopLocationUpdatesAsync(LOCATION_TASK).catch(() => {});
+    if (!alertId) await Loc.stop().catch(() => {});
     return;
   }
   const positions: PendingPos[] = data.locations.map((l) => ({
@@ -68,7 +69,32 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, 
     const d = distanceM({ lat: last.lat, lng: last.lng }, { lat: active.destLat, lng: active.destLng });
     if (d <= ARRIVAL_RADIUS_M) await endTrip('arrived');
   }
-});
+}
+
+const isWeb = Platform.OS === 'web';
+if (!isWeb) TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, onLocations);
+
+// Sur le web, pas de tâche d'arrière-plan : on suit la position tant que la page est ouverte.
+let webWatch: Location.LocationSubscription | null = null;
+const Loc = {
+  async start(opts: Location.LocationTaskOptions) {
+    if (!isWeb) return Location.startLocationUpdatesAsync(LOCATION_TASK, opts);
+    if (webWatch) return;
+    webWatch = await Location.watchPositionAsync(
+      { accuracy: Location.Accuracy.High, timeInterval: opts.timeInterval, distanceInterval: opts.distanceInterval },
+      (l) => { onLocations({ data: { locations: [l] } }).catch(() => {}); }
+    );
+  },
+  async stop() {
+    if (!isWeb) return Location.stopLocationUpdatesAsync(LOCATION_TASK);
+    webWatch?.remove();
+    webWatch = null;
+  },
+  async hasStarted() {
+    if (!isWeb) return Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
+    return webWatch != null;
+  },
+};
 
 export type StartTripInput = {
   travelerName: string;
@@ -123,7 +149,7 @@ export async function startTrip(input: StartTripInput): Promise<Trip> {
     )
     .catch(() => {});
 
-  await Location.startLocationUpdatesAsync(LOCATION_TASK, {
+  await Loc.start({
     accuracy: Location.Accuracy.High,
     timeInterval: 15000,
     distanceInterval: 25,
@@ -144,8 +170,8 @@ export async function endTrip(status: 'arrived' | 'stopped') {
   const active = await readActive();
   await AsyncStorage.removeItem(ACTIVE_KEY);
   await cancelCheckin().catch(() => {});
-  if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false)) {
-    await Location.stopLocationUpdatesAsync(LOCATION_TASK).catch(() => {});
+  if (await Loc.hasStarted().catch(() => false)) {
+    await Loc.stop().catch(() => {});
   }
   if (active) {
     try {
@@ -163,12 +189,12 @@ export async function getActiveTrip(): Promise<Trip | null> {
   const { data } = await supabase.from('trips').select('*').eq('id', active.id).maybeSingle();
   if (!data || data.status !== 'active') {
     await AsyncStorage.removeItem(ACTIVE_KEY);
-    await Location.stopLocationUpdatesAsync(LOCATION_TASK).catch(() => {});
+    await Loc.stop().catch(() => {});
     return null;
   }
   // Relance le suivi si le système l'a arrêté (redémarrage du téléphone, etc.).
-  if (!(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
-    await Location.startLocationUpdatesAsync(LOCATION_TASK, {
+  if (!(await Loc.hasStarted().catch(() => false))) {
+    await Loc.start({
       accuracy: Location.Accuracy.High,
       timeInterval: 15000,
       distanceInterval: 25,
@@ -185,9 +211,9 @@ export async function getActiveTrip(): Promise<Trip | null> {
 
 /** Suivi GPS pour une alerte aux agents, même sans trajet en cours. */
 export async function startAlertTracking() {
-  if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false)) return;
+  if (await Loc.hasStarted().catch(() => false)) return;
   await Location.requestBackgroundPermissionsAsync().catch(() => null);
-  await Location.startLocationUpdatesAsync(LOCATION_TASK, {
+  await Loc.start({
     accuracy: Location.Accuracy.High,
     timeInterval: 10000,
     distanceInterval: 10,
@@ -201,5 +227,5 @@ export async function startAlertTracking() {
 }
 
 export async function stopIfIdle() {
-  if (!(await readActive()) && !(await activeAlertId())) await Location.stopLocationUpdatesAsync(LOCATION_TASK).catch(() => {});
+  if (!(await readActive()) && !(await activeAlertId())) await Loc.stop().catch(() => {});
 }

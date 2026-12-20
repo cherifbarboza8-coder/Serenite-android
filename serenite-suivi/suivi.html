@@ -8,10 +8,11 @@
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap">
 <style>
-  :root { --bleu:#1B6C8C; --fonce:#124F68; --creme:#F7F3EC; --corail:#F2785C; --vert:#2E8B57; --rouge:#D64545; --gris:#6B7B83; }
+  :root { --bleu:#1E5B54; --fonce:#123E39; --creme:#F2F5F3; --corail:#C62828; --vert:#2E8B57; --rouge:#D64545; --gris:#6B7B83; }
   * { box-sizing:border-box; }
-  html, body { margin:0; height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:#1E2A30; background:var(--creme); }
+  html, body { margin:0; height:100%; font-family:Figtree,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:#1E2A30; background:var(--creme); }
   #map { position:fixed; inset:0; }
   .panel { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); max-width:520px; margin:0 auto;
            background:#fff; border-radius:22px; padding:18px; box-shadow:0 6px 24px rgba(0,0,0,.18); z-index:1000; display:grid; gap:8px; }
@@ -20,10 +21,10 @@
   .status { display:inline-flex; align-items:center; gap:8px; font-weight:700; padding:6px 12px; border-radius:20px; width:max-content; }
   .status.live { background:#E5F4EC; color:var(--vert); }
   .status.live::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--vert); animation:p 1.6s infinite; }
-  .status.done { background:#E3F0F5; color:var(--fonce); }
+  .status.done { background:#DCEBE4; color:var(--fonce); }
   .status.off { background:#F3E7E3; color:#9A4A35; }
   @keyframes p { 50% { opacity:.3; } }
-  h1 { margin:0; font-size:21px; }
+  h1 { font-family:Fraunces,Georgia,serif; letter-spacing:-.01em; margin:0; font-size:21px; }
   p { margin:0; color:var(--gris); line-height:1.4; }
   .warn { color:#9A4A35; font-weight:600; }
   .actions { display:flex; gap:8px; margin-top:4px; }
@@ -79,7 +80,7 @@
       if (!destM) destM = L.marker(d, { icon: L.divIcon({ className:'', html:'<div class="flag">🏁</div>', iconSize:[24,24], iconAnchor:[4,22] }) }).addTo(map); else destM.setLatLng(d);
     }
     if (line) map.removeLayer(line);
-    if (t.path && t.path.length > 1) line = L.polyline(t.path, { color:'#1B6C8C', weight:4, opacity:.8 }).addTo(map);
+    if (t.path && t.path.length > 1) line = L.polyline(t.path, { color:'#1E5B54', weight:4, opacity:.8 }).addTo(map);
     if (t.last) {
       var ll = [t.last.lat, t.last.lng];
       if (!meM) meM = L.marker(ll, { icon: L.divIcon({ className:'', html:'<div class="me"></div>', iconSize:[18,18], iconAnchor:[9,9] }) }).addTo(map); else meM.setLatLng(ll);

@@ -74,7 +74,18 @@
       ]
     ],
     "experiments": {
-      "typedRoutes": false
+      "typedRoutes": false,
+      "baseUrl": "/app"
+    },
+    "web": {
+      "name": "Sérénité",
+      "shortName": "Sérénité",
+      "lang": "fr",
+      "themeColor": "#1E5B54",
+      "backgroundColor": "#F2F5F3",
+      "favicon": "./assets/icon.png",
+      "bundler": "metro",
+      "output": "single"
     }
   }
 }
