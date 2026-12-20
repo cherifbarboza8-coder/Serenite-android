@@ -106,3 +106,32 @@ export const REPORT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 
   </g>
   <g fill="#fff" opacity=".9"><circle cx="70" cy="34" r="6"/><circle cx="232" cy="30" r="8"/></g>
 </svg>`;
+
+export const ENSEMBLE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 220">
+  <defs>
+    <linearGradient id="nuit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E2723"/><stop offset="1" stop-color="#1E5B54"/></linearGradient>
+    <linearGradient id="vitre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF4D6"/><stop offset="1" stop-color="#F7E2B0"/></linearGradient>
+  </defs>
+  <rect width="340" height="220" rx="28" fill="url(#nuit)"/>
+  <g fill="#fff"><circle cx="34" cy="30" r="1.4" opacity=".7"/><circle cx="300" cy="26" r="1.2" opacity=".6"/><circle cx="250" cy="44" r="1" opacity=".5"/><circle cx="90" cy="20" r="1.1" opacity=".6"/></g>
+  <rect x="22" y="58" width="296" height="118" rx="22" fill="#F6F4EE"/>
+  <rect x="22" y="58" width="296" height="20" rx="10" fill="#C98A2B"/>
+  <rect x="40" y="90" width="260" height="66" rx="12" fill="url(#vitre)"/>
+  <g transform="translate(70 96)">
+    <path d="M4 14 Q18 -8 32 14 Q33 32 27 36 L9 36 Q3 32 4 14 Z" fill="#2B1B14"/><circle cx="18" cy="16" r="10" fill="#8A5A3B"/><path d="M8 12 Q18 2 28 12 Q22 8 18 8 Q12 8 8 12 Z" fill="#2B1B14"/>
+    <path d="M0 60 Q18 30 36 60 Z" fill="#1E5B54"/>
+  </g>
+  <g transform="translate(150 92)">
+    <circle cx="20" cy="16" r="12" fill="#F2C6A0"/><path d="M6 14 Q20 -4 34 14 L34 22 Q30 8 20 8 Q10 8 6 22 Z" fill="#C98A2B"/>
+    <path d="M0 64 Q20 32 40 64 Z" fill="#E0784F"/>
+  </g>
+  <g transform="translate(232 96)">
+    <path d="M5 12 Q18 -4 31 12 Q35 28 29 32 L7 32 Q1 28 5 12 Z" fill="#15201E"/><circle cx="18" cy="16" r="10" fill="#D9A27C"/><path d="M8 13 Q18 2 28 13 Q22 9 18 9 Q12 9 8 13 Z" fill="#15201E"/>
+    <path d="M0 60 Q18 30 36 60 Z" fill="#123E39"/>
+  </g>
+  <g transform="translate(198 86)">
+    <path d="M10 18 C3 13 0 9 0 6 A4.5 4.5 0 0 1 10 4 A4.5 4.5 0 0 1 20 6 C20 9 17 13 10 18 Z" fill="#E0784F"/>
+  </g>
+  <rect x="22" y="176" width="296" height="8" rx="4" fill="#0B2421"/>
+  <circle cx="80" cy="190" r="10" fill="#0B2421"/><circle cx="260" cy="190" r="10" fill="#0B2421"/>
+</svg>`;

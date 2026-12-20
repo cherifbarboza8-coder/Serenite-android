@@ -1,9 +1,9 @@
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { mainNumber, shortList, useCountry } from '../../src/emergency';
+import { shortList, useCountry } from '../../src/emergency';
 import { distanceM, fetchPois, formatDistance, LatLng, Place, Poi, PoiKind, searchPlaces } from '../../src/geo';
 import { useSession } from '../../src/session';
 import { ALL_CATEGORIES } from '../../src/shared';
@@ -115,14 +115,7 @@ export default function MapHome() {
     }
   };
 
-  const sos = () => {
-    const main = mainNumber(country);
-    Alert.alert(`Appeler le ${main.num} ?`, `${main.label} · ${country.name}`, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Tous les numéros', onPress: () => router.push('/pays') },
-      { text: `Appeler le ${main.num}`, style: 'destructive', onPress: () => Linking.openURL(`tel:${main.num}`) },
-    ]);
-  };
+  const sos = () => router.push('/sos');
 
   return (
     <View style={{ flex: 1 }}>

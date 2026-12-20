@@ -23,6 +23,10 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf={{ default: 'location.north', selected: 'location.north.fill' }} md="navigation" />
         <NativeTabs.Trigger.Label>Trajet</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="ensemble">
+        <NativeTabs.Trigger.Icon sf={{ default: 'person.3', selected: 'person.3.fill' }} md="groups" />
+        <NativeTabs.Trigger.Label>Ensemble</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="aide">
         <NativeTabs.Trigger.Icon sf={{ default: 'lifepreserver', selected: 'lifepreserver.fill' }} md="support" />
         <NativeTabs.Trigger.Label>Aide</NativeTabs.Trigger.Label>

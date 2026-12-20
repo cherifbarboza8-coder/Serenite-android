@@ -83,3 +83,35 @@ export async function fetchPois(center: LatLng, radiusM = 1500): Promise<Poi[]> 
 export function mapsLink(p: LatLng): string {
   return `https://maps.google.com/?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
 }
+
+/** Lignes de transport qui passent près d'un point (métro, RER, train, tram, bus). */
+export async function fetchNearbyLines(center: LatLng, radiusM = 600): Promise<{ line: string; station?: string }[]> {
+  const a = `(around:${radiusM},${center.lat},${center.lng})`;
+  const query = `[out:json][timeout:20];(
+    relation["type"="route"]["route"~"^(subway|train|light_rail|tram|bus|monorail)$"]${a};
+  );out tags 60;
+  (node["public_transport"="station"]${a};node["railway"="station"]${a};);out tags 10;`;
+  const res = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `data=${encodeURIComponent(query)}`,
+  });
+  if (!res.ok) return [];
+  const json = await res.json();
+  const station = (json.elements ?? []).find((e: any) => e.type === 'node')?.tags?.name;
+  const kind: Record<string, string> = { subway: 'Métro', train: 'Train', light_rail: 'RER', tram: 'Tram', bus: 'Bus', monorail: 'Métro' };
+  const seen = new Set<string>();
+  const out: { line: string; station?: string }[] = [];
+  for (const e of json.elements ?? []) {
+    if (e.type !== 'relation') continue;
+    const t = e.tags ?? {};
+    const ref = t.ref || t.name;
+    if (!ref) continue;
+    const label = /^(RER|Métro|Metro|Tram|Bus|Ligne|Train)/i.test(ref) ? ref : `${kind[t.route] ?? ''} ${ref}`.trim();
+    if (seen.has(label)) continue;
+    seen.add(label);
+    out.push({ line: label, station });
+  }
+  const rank = (l: string) => (/^(RER|Métro|Metro|Train)/i.test(l) ? 0 : /^Tram/i.test(l) ? 1 : 2);
+  return out.sort((a, b) => rank(a.line) - rank(b.line)).slice(0, 12);
+}
