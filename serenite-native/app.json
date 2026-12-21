@@ -71,7 +71,8 @@
         {
           "color": "#1E5B54"
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": false,

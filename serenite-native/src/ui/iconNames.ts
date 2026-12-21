@@ -39,6 +39,8 @@ export const ICONS = {
   care: { ios: 'hands.and.sparkles.fill', android: 'volunteer_activism' },
   hand: { ios: 'hand.raised.fill', android: 'back_hand' },
   moon: { ios: 'moon.stars.fill', android: 'nights_stay' },
+  bed: { ios: 'bed.double.fill', android: 'hotel' },
+  translate: { ios: 'character.bubble.fill', android: 'translate' },
   bag: { ios: 'bag.fill', android: 'shopping_bag' },
   sliders: { ios: 'slider.horizontal.3', android: 'tune' },
   plus: { ios: 'plus', android: 'add' },

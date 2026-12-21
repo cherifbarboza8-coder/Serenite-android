@@ -1,3 +1,4 @@
+import { isOpenNow } from './hours';
 export type LatLng = { lat: number; lng: number };
 
 export function distanceM(a: LatLng, b: LatLng): number {
@@ -35,14 +36,15 @@ export async function searchPlaces(query: string, near?: LatLng): Promise<Place[
   });
 }
 
-export type Poi = { id: string; kind: PoiKind; name: string; lat: number; lng: number };
-export type PoiKind = 'police' | 'pharmacie' | 'hopital' | 'commerce' | 'transport';
+export type Poi = { id: string; kind: PoiKind; name: string; lat: number; lng: number; hours?: string; open?: boolean; phone?: string };
+export type PoiKind = 'police' | 'pharmacie' | 'hopital' | 'commerce' | 'hotel' | 'transport';
 
 export const POI_LABELS: Record<PoiKind, string> = {
   police: 'Police / gendarmerie',
   pharmacie: 'Pharmacie',
   hopital: 'Hôpital',
   commerce: 'Commerce',
+  hotel: 'Hôtel (accueil)',
   transport: 'Gare / station',
 };
 
@@ -56,7 +58,8 @@ export async function fetchPois(center: LatLng, radiusM = 1500): Promise<Poi[]> 
     nwr["shop"~"^(convenience|supermarket|bakery)$"]${a};
     nwr["amenity"~"^(fuel)$"]${a};
     nwr["railway"="station"]${a};
-  );out center 120;`;
+    nwr["tourism"~"^(hotel|hostel)$"]${a};
+  );out center 200;`;
   const res = await fetch('https://overpass-api.de/api/interpreter', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -75,7 +78,10 @@ export async function fetchPois(center: LatLng, radiusM = 1500): Promise<Poi[]> 
       else if (t.amenity === 'pharmacy') kind = 'pharmacie';
       else if (t.amenity === 'hospital') kind = 'hopital';
       else if (t.railway === 'station') kind = 'transport';
-      return { id: `${e.type}${e.id}`, kind, name: t.name ?? POI_LABELS[kind], lat, lng };
+      else if (t.tourism === 'hotel' || t.tourism === 'hostel') kind = 'hotel';
+      // Hôpital avec urgences : ouvert jour et nuit.
+      const hours = t.opening_hours ?? (kind === 'hopital' && t.emergency === 'yes' ? '24/7' : undefined);
+      return { id: `${e.type}${e.id}`, kind, name: t.name ?? t['name:en'] ?? POI_LABELS[kind], lat, lng, hours, open: isOpenNow(hours), phone: t.phone ?? t['contact:phone'] };
     })
     .filter(Boolean) as Poi[];
 }

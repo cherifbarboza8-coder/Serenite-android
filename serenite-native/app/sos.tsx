@@ -94,6 +94,7 @@ export default function SOS() {
       <View style={styles.more}>
         <Pressable onPress={() => { router.back(); router.push('/faux-appel'); }} style={styles.small}><Icon name="phone" size={18} color="#fff" /><Text style={styles.smallText}>Faux appel</Text></Pressable>
         <Pressable onPress={() => { router.back(); router.push('/pays'); }} style={styles.small}><Icon name="globe" size={18} color="#fff" /><Text style={styles.smallText}>Tous les numéros</Text></Pressable>
+        <Pressable onPress={() => { router.back(); router.push('/phrase'); }} style={styles.small}><Icon name="translate" size={18} color="#fff" /><Text style={styles.smallText}>Phrase locale</Text></Pressable>
       </View>
       <Text style={styles.note}>L’alerte aux agents ne remplace pas un appel aux secours.</Text>
     </View>
@@ -118,8 +119,8 @@ const styles = StyleSheet.create({
   statusText: { ...font.body, fontSize: 15, color: 'rgba(255,255,255,0.9)', lineHeight: 21 },
   stop: { alignSelf: 'flex-start', paddingVertical: 8 },
   stopText: { ...font.semibold, fontSize: 15, color: '#fff', textDecorationLine: 'underline' },
-  more: { flexDirection: 'row', gap: 10, marginTop: 'auto' },
-  small: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.15)' },
+  more: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 'auto' },
+  small: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.15)' },
   smallText: { ...font.semibold, fontSize: 15, color: '#fff' },
   note: { ...font.body, fontSize: 13, color: 'rgba(255,255,255,0.75)', textAlign: 'center' },
 });

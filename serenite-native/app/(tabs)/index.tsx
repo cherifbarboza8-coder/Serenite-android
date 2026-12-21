@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shortList, useCountry } from '../../src/emergency';
-import { distanceM, fetchPois, formatDistance, LatLng, Place, Poi, PoiKind, searchPlaces } from '../../src/geo';
+import { distanceM, fetchPois, formatDistance, LatLng, Place, Poi, POI_LABELS, PoiKind, searchPlaces } from '../../src/geo';
+import { t } from '../../src/i18n';
 import { useSession } from '../../src/session';
 import { ALL_CATEGORIES } from '../../src/shared';
 import { Incident, supabase, Trip } from '../../src/supabase';
@@ -20,6 +21,7 @@ const KINDS: { id: PoiKind; label: string; icon: IconName; color: string }[] = [
   { id: 'pharmacie', label: 'Pharmacies', icon: 'health', color: '#2E8B57' },
   { id: 'hopital', label: 'Hôpitaux', icon: 'health', color: '#C62828' },
   { id: 'commerce', label: 'Commerces ouverts', icon: 'shop', color: '#C98A2B' },
+  { id: 'hotel', label: 'Hôtels (accueil)', icon: 'bed', color: '#3D6E8F' },
   { id: 'transport', label: 'Gares', icon: 'train', color: '#6B4FA0' },
 ];
 const kindOf = (k: PoiKind) => KINDS.find((x) => x.id === k)!;
@@ -92,7 +94,7 @@ export default function MapHome() {
     if (layer !== 'signalements')
       pois.filter((p) => kinds.includes(p.kind)).forEach((p) => {
         const k = kindOf(p.kind);
-        list.push({ id: `poi:${p.id}`, lat: p.lat, lng: p.lng, render: () => <Marker color={k.color} icon={k.icon} /> });
+        list.push({ id: `poi:${p.id}`, lat: p.lat, lng: p.lng, render: () => <Marker color={p.open === false ? '#A9B4B0' : k.color} icon={k.icon} /> });
       });
     if (layer !== 'surs')
       incidents.forEach((i) => list.push({ id: `inc:${i.id}`, lat: i.lat, lng: i.lng, render: () => <Marker color={colors.accent} icon="warning" small /> }));
@@ -105,7 +107,8 @@ export default function MapHome() {
       const p = pois.find((x) => `poi:${x.id}` === id);
       if (!p) return;
       const k = kindOf(p.kind);
-      setSelected({ title: p.name, subtitle: `${k.label.replace(/s$/, '')}${me ? ` · ${formatDistance(distanceM(me, p))}` : ''}`, point: p, color: k.color, icon: k.icon });
+      const status = p.open === true ? ` · ${t('Ouvert maintenant')}` : p.open === false ? ` · ${t('Fermé')}` : '';
+      setSelected({ title: p.name, subtitle: `${t(POI_LABELS[p.kind])}${me ? ` · ${formatDistance(distanceM(me, p))}` : ''}${status}`, point: p, color: k.color, icon: k.icon });
     } else {
       const i = incidents.find((x) => `inc:${x.id}` === id);
       if (!i) return;

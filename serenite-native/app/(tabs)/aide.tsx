@@ -62,6 +62,11 @@ export default function Help() {
         </Group>
       )}
 
+      <Group title="Trouver de l’aide autour">
+        <Row icon="shield" iconBg={colors.successSoft} iconColor={colors.success} title="Lieu sûr le plus proche" subtitle="Police, hôpital, pharmacie, hôtel ouverts" onPress={() => router.push('/refuges')} />
+        <Row icon="translate" iconBg="#E6EEFA" iconColor="#2F5DA8" title="Phrase d’aide dans la langue locale" subtitle="« Aidez-moi, appelez la police », à montrer" onPress={() => router.push('/phrase')} />
+      </Group>
+
       <Group title="Se sortir d’une situation">
         <Row icon="phone" iconBg={colors.successSoft} iconColor={colors.success} title="Recevoir un faux appel" subtitle="Ton téléphone sonne dans 5 secondes" onPress={() => router.push('/faux-appel')} />
         <Row icon="location" iconBg={colors.accentSoft} iconColor={colors.accent} title="Envoyer ma position" subtitle="À la personne de ton choix" onPress={sendPosition} />

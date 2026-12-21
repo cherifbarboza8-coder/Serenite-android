@@ -3,13 +3,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
+import { WORLD, WorldRow } from './emergencyWorld';
+import { getLang, t, useLang } from './i18n';
 
 export type EmergencyNumber = { num: string; label: string; kind: 'general' | 'police' | 'samu' | 'pompiers' | 'sms' | 'ecoute' };
-export type Country = { code: string; name: string; flag: string; numbers: EmergencyNumber[] };
+export type Country = { code: string; name: string; flag: string; numbers: EmergencyNumber[]; verified?: boolean };
 
 const n = (num: string, label: string, kind: EmergencyNumber['kind']): EmergencyNumber => ({ num, label, kind });
 
-export const COUNTRIES: Country[] = [
+const CURATED: Country[] = [
   { code: 'FR', name: 'France', flag: '🇫🇷', numbers: [n('112', 'Urgence européenne', 'general'), n('17', 'Police secours', 'police'), n('15', 'SAMU', 'samu'), n('18', 'Pompiers', 'pompiers'), n('114', 'SMS si vous ne pouvez pas parler', 'sms'), n('3919', 'Violences femmes info', 'ecoute'), n('119', 'Enfance en danger', 'ecoute')] },
   { code: 'SN', name: 'Sénégal', flag: '🇸🇳', numbers: [n('17', 'Police', 'police'), n('18', 'Sapeurs-pompiers', 'pompiers'), n('1515', 'SAMU', 'samu')] },
   { code: 'BE', name: 'Belgique', flag: '🇧🇪', numbers: [n('112', 'Urgence (pompiers, ambulance)', 'general'), n('101', 'Police', 'police')] },
@@ -40,9 +42,42 @@ export const COUNTRIES: Country[] = [
   { code: 'AU', name: 'Australie', flag: '🇦🇺', numbers: [n('000', 'Urgence', 'general'), n('112', 'Urgence depuis un mobile', 'general')] },
 ];
 
-export const FALLBACK: Country = { code: '--', name: 'Ailleurs', flag: '🌍', numbers: [n('112', 'Urgence (la plupart des mobiles)', 'general')] };
+const FALLBACK_BASE: Country = { code: '--', name: 'Ailleurs', flag: '🌍', numbers: [n('112', 'Urgence (la plupart des mobiles)', 'general')] };
 
-export const byCode = (code?: string | null) => COUNTRIES.find((c) => c.code === code) ?? FALLBACK;
+const NAMES = new Map(WORLD.map((r) => [r[0], { fr: r[1], en: r[2] }]));
+
+function fromWorld(r: WorldRow): Country {
+  const [code, , , flag, police, ambulance, fire] = r;
+  const nums: EmergencyNumber[] = [];
+  if (police === ambulance && ambulance === fire) nums.push(n(police, 'Urgence', 'general'));
+  else {
+    nums.push(n(police, police === ambulance ? 'Police et ambulance' : police === fire ? 'Police et pompiers' : 'Police', 'police'));
+    if (ambulance !== police) nums.push(n(ambulance, ambulance === fire ? 'Ambulance et pompiers' : 'Ambulance', 'samu'));
+    if (fire !== police && fire !== ambulance) nums.push(n(fire, 'Pompiers', 'pompiers'));
+  }
+  return { code, name: code, flag, numbers: nums };
+}
+
+const ALL: Country[] = [
+  ...CURATED.map((c) => ({ ...c, verified: true })),
+  ...WORLD.filter((r) => !CURATED.some((c) => c.code === r[0])).map(fromWorld),
+];
+
+/** Pays dans la langue de l'appli (numéros et libellés traduits). */
+function localize(c: Country): Country {
+  const names = NAMES.get(c.code);
+  const name = c.code === '--' ? t('Ailleurs') : names ? (getLang() === 'en' ? names.en : names.fr) : c.name;
+  return { ...c, name, numbers: c.numbers.map((x) => ({ ...x, label: t(x.label) })) };
+}
+
+export function allCountries(): Country[] {
+  const lang = getLang();
+  return ALL.map(localize).sort((a, b) => a.name.localeCompare(b.name, lang));
+}
+
+export const FALLBACK_CODE = '--';
+export const fallback = () => localize(FALLBACK_BASE);
+export const byCode = (code?: string | null) => localize(ALL.find((c) => c.code === code) ?? FALLBACK_BASE);
 export const mainNumber = (c: Country) => c.numbers.find((x) => x.kind === 'police') ?? c.numbers[0];
 export const shortList = (c: Country) => c.numbers.filter((x) => x.kind !== 'sms' && x.kind !== 'ecoute').slice(0, 4).map((x) => x.num);
 
@@ -56,8 +91,25 @@ export async function setCountry(code: string) {
   listeners.forEach((l) => l(code));
 }
 
+/** Code pays d'une position : géocodeur du téléphone, sinon Photon (OpenStreetMap), qui marche aussi sur le web. */
+async function countryAt(lat: number, lon: number): Promise<string | null> {
+  try {
+    const [addr] = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lon });
+    if (addr?.isoCountryCode) return addr.isoCountryCode.toUpperCase();
+  } catch {}
+  try {
+    const res = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&limit=1`);
+    const j = await res.json();
+    const cc = j?.features?.[0]?.properties?.countrycode;
+    return typeof cc === 'string' ? cc.toUpperCase() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Pays courant : choisi par la personne, sinon déduit de la position. */
 export function useCountry(): Country {
+  useLang();
   const [code, setCode] = useState<string | null>(cached);
   useEffect(() => {
     const l = (c: string) => setCode(c);
@@ -68,11 +120,11 @@ export function useCountry(): Country {
       if (saved) return setCountry(saved);
       const perm = await Location.getForegroundPermissionsAsync();
       if (perm.status !== 'granted') return;
-      const pos = await Location.getLastKnownPositionAsync();
+      const pos = (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
       if (!pos) return;
-      const [addr] = await Location.reverseGeocodeAsync({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
-      if (addr?.isoCountryCode) {
-        cached = addr.isoCountryCode.toUpperCase();
+      const iso = await countryAt(pos.coords.latitude, pos.coords.longitude);
+      if (iso) {
+        cached = iso;
         listeners.forEach((x) => x(cached!));
       }
     })().catch(() => {});

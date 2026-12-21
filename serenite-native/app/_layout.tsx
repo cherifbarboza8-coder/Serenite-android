@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ReactNode, useEffect } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { t, useLang } from '../src/i18n';
 import { SessionProvider, useSession } from '../src/session';
 import { colors, font } from '../src/theme';
 
@@ -38,11 +39,13 @@ function Navigator() {
   useEffect(() => {
     if (session !== undefined) SplashScreen.hideAsync().catch(() => {});
   }, [session]);
+  const lang = useLang();
   if (session === undefined) return null;
   const signedIn = !!session;
 
   return (
     <Stack
+      key={lang}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.bg },
@@ -57,10 +60,10 @@ function Navigator() {
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="compte" options={{ presentation: 'modal', headerShown: true, title: 'Mon compte' }} />
+        <Stack.Screen name="compte" options={{ presentation: 'modal', headerShown: true, title: t('Mon compte') }} />
         <Stack.Screen
           name="pays"
-          options={{ presentation: 'formSheet', sheetAllowedDetents: [0.6, 0.95], sheetGrabberVisible: true, sheetCornerRadius: 28, headerShown: true, title: 'Numéros d’urgence' }}
+          options={{ presentation: 'formSheet', sheetAllowedDetents: [0.6, 0.95], sheetGrabberVisible: true, sheetCornerRadius: 28, headerShown: true, title: t('Numéros d’urgence') }}
         />
         <Stack.Screen name="faux-appel" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="sos" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
@@ -69,6 +72,11 @@ function Navigator() {
           options={{ presentation: 'formSheet', sheetAllowedDetents: [0.95], sheetGrabberVisible: true, sheetCornerRadius: 28 }}
         />
         <Stack.Screen name="ensemble/[id]" options={{ headerShown: true, headerBackTitle: 'Ensemble' }} />
+        <Stack.Screen
+          name="refuges"
+          options={{ presentation: 'formSheet', sheetAllowedDetents: [0.75, 0.95], sheetGrabberVisible: true, sheetCornerRadius: 28, headerShown: true, title: t('Lieux sûrs autour de moi') }}
+        />
+        <Stack.Screen name="phrase" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack.Protected>
     </Stack>
   );
