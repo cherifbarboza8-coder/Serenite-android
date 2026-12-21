@@ -29,3 +29,4 @@ jobs:
             sleep 25
             adb logcat -d -v brief > logcat.txt || true
             grep -nE "FATAL EXCEPTION|AndroidRuntime|ReactNativeJS|Exception|Error:" logcat.txt | head -150 || true
+# relance
