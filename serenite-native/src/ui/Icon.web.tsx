@@ -1,6 +1,4 @@
-// Icônes web : mêmes Material Symbols que sur Android, en police.
-import { MaterialSymbols_400Regular_Filled } from '@expo-google-fonts/material-symbols/400Regular_Filled';
-import { useFonts } from 'expo-font';
+// Icônes web : Material Symbols (police chargée dans public/index.html, limitée aux icônes utilisées).
 import { Text, type ColorValue } from 'react-native';
 import { colors } from '../theme';
 
@@ -63,12 +61,11 @@ export const ICONS = {
 export type IconName = keyof typeof ICONS;
 
 export default function Icon({ name, size = 22, color = colors.text }: { name: IconName; size?: number; color?: ColorValue }) {
-  const [ok] = useFonts({ MaterialSymbols_400Regular_Filled });
   return (
     <Text
       aria-hidden
       selectable={false}
-      style={{ fontFamily: 'MaterialSymbols_400Regular_Filled', fontSize: size, lineHeight: size, width: size, height: size, color, textAlign: 'center', overflow: 'hidden', opacity: ok ? 1 : 0 }}
+      style={{ fontFamily: 'Material Symbols Rounded', fontSize: size, lineHeight: size, width: size, height: size, color, textAlign: 'center', overflow: 'hidden' }}
     >
       {ICONS[name].android}
     </Text>
