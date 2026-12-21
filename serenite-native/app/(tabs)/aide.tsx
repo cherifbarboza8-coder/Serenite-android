@@ -7,7 +7,8 @@ import { mainNumber, useCountry } from '../../src/emergency';
 import { mapsLink } from '../../src/geo';
 import { colors, font, radius, shadow, type } from '../../src/theme';
 import Icon, { IconName } from '../../src/ui/Icon';
-import { Group, Row, tap } from '../../src/ui/kit';
+import { quickExit } from '../../src/sortie';
+import { Button, Group, Row, tap } from '../../src/ui/kit';
 
 const KIND_ICON: Record<string, { icon: IconName; bg: string; fg: string }> = {
   general: { icon: 'sos', bg: colors.dangerSoft, fg: colors.danger },
@@ -66,6 +67,11 @@ export default function Help() {
       <Group title={t('Trouver de l’aide autour')}>
         <Row icon="shield" iconBg={colors.successSoft} iconColor={colors.success} title={t('Lieu sûr le plus proche')} subtitle={t('Police, hôpital, pharmacie, hôtel ouverts')} onPress={() => router.push('/refuges')} />
         <Row icon="translate" iconBg="#E6EEFA" iconColor="#2F5DA8" title={t('Phrase d’aide dans la langue locale')} subtitle={t('« Aidez-moi, appelez la police », à montrer')} onPress={() => router.push('/phrase')} />
+        <Row icon="embassy" iconBg="#E6EEFA" iconColor="#2F5DA8" title={t('Adresses utiles')} subtitle={t('Ambassade de ton pays, hôpitaux, pharmacies')} onPress={() => router.push('/adresses')} />
+      </Group>
+
+      <Group title={t('À la maison')}>
+        <Row icon="home" iconBg="#F1E9FB" iconColor="#7A4FC0" title={t('En danger chez toi ?')} subtitle={t('Violences dans le couple ou la famille : numéros et gestes utiles')} onPress={() => router.push('/chez-toi')} />
       </Group>
 
       <Group title={t('Se sortir d’une situation')}>
@@ -73,6 +79,8 @@ export default function Help() {
         <Row icon="location" iconBg={colors.accentSoft} iconColor={colors.accent} title={t('Envoyer ma position')} subtitle={t('À la personne de ton choix')} onPress={sendPosition} />
       </Group>
 
+      <Button title={t('Sortie rapide')} icon="exit" onPress={quickExit} style={{ backgroundColor: '#111' }} />
+      <Text style={[type.caption, { textAlign: 'center' }]}>{t('Sortie rapide : ferme Sérénité et ouvre la météo, en un geste.')}</Text>
       <Text style={[type.caption, { textAlign: 'center' }]}>{t('Le 112 fonctionne dans toute l’Europe et sur la plupart des mobiles.')}</Text>
     </ScrollView>
   );

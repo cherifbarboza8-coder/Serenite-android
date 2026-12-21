@@ -7,10 +7,12 @@ import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shortList, useCountry } from '../../src/emergency';
 import { useSession } from '../../src/session';
-import { CATEGORIES, OTHER_CATEGORIES, REPORTERS } from '../../src/shared';
+import { searchPlaces, type Place } from '../../src/geo';
+import { CATEGORIES, CHILD_CATEGORIES, OTHER_CATEGORIES, REPORTERS, URGENT_CATEGORIES } from '../../src/shared';
 import { supabase } from '../../src/supabase';
 import { colors, font, radius, type } from '../../src/theme';
-import { Button, Chip, ChoiceCard, Collapsible, Field, tap } from '../../src/ui/kit';
+import Icon from '../../src/ui/Icon';
+import { Button, Chip, ChoiceCard, Collapsible, Field, Segmented, tap } from '../../src/ui/kit';
 
 export default function Report() {
   const insets = useSafeAreaInsets();
@@ -20,29 +22,67 @@ export default function Report() {
   const [category, setCategory] = useState<string | null>(null);
   const [details, setDetails] = useState('');
   const [sending, setSending] = useState(false);
-  const otherSelected = OTHER_CATEGORIES.find((c) => c.id === category);
+  const [where, setWhere] = useState<'ici' | 'lieu'>('ici');
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<Place[]>([]);
+  const [place, setPlace] = useState<Place | null>(null);
+  const child = reporter === 'enfant';
+  const main = child ? CHILD_CATEGORIES : CATEGORIES;
+  const otherSelected = child ? undefined : OTHER_CATEGORIES.find((c) => c.id === category);
+  const urgent = !!category && URGENT_CATEGORIES.includes(category);
+  const nums = shortList(country);
+
+  const pickReporter = (id: string) => {
+    const next = reporter === id ? null : id;
+    // Les choix ne sont pas les mêmes pour un enfant : on repart de zéro si on change de liste.
+    if ((next === 'enfant') !== child) setCategory(null);
+    setReporter(next);
+  };
+
+  const search = async (q: string) => {
+    setQuery(q);
+    setPlace(null);
+    if (q.trim().length < 3) return setResults([]);
+    const last = await Location.getLastKnownPositionAsync().catch(() => null);
+    const r = await searchPlaces(q, last ? { lat: last.coords.latitude, lng: last.coords.longitude } : undefined).catch(() => []);
+    setResults(r);
+  };
 
   const publish = async () => {
     if (!category) return;
     setSending(true);
     try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== 'granted') throw new Error(t('La position est nécessaire pour placer le signalement sur la carte.'));
-      const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      let lat: number, lng: number, station: string | null = null;
+      if (where === 'lieu') {
+        if (!place) throw new Error(t('Choisis le lieu dans la liste, ou repasse sur « Ici ».'));
+        ({ lat, lng } = place);
+        station = place.label.slice(0, 80);
+      } else {
+        const perm = await Location.requestForegroundPermissionsAsync();
+        if (perm.status !== 'granted') throw new Error(t('La position est nécessaire pour placer le signalement sur la carte. Tu peux aussi saisir le lieu.'));
+        const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        lat = l.coords.latitude;
+        lng = l.coords.longitude;
+      }
       const { data: u } = await supabase.auth.getUser();
       const { error } = await supabase.from('incidents').insert({
         user_id: u.user?.id,
         category,
         reporter,
         description: details.trim() || null,
-        lat: l.coords.latitude,
-        lng: l.coords.longitude,
+        lat,
+        lng,
+        station,
       });
       if (error) throw error;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setCategory(null);
       setReporter(null);
       setDetails('');
+      setPlace(null);
+      setQuery('');
+      setResults([]);
+      setWhere('ici');
       Alert.alert(t('Merci'), t('Ton signalement est en ligne, sans ton nom. Il aide les autres pendant 30 jours.'), [
         { text: t('Voir sur la carte'), onPress: () => router.navigate('/') },
         { text: t('OK') },
@@ -75,7 +115,7 @@ export default function Report() {
         <Text style={type.section}>{t('1 · Qui signale ?')}</Text>
         <View style={styles.wrap}>
           {REPORTERS.map((r) => (
-            <Chip key={r.id} label={t(r.label)} icon={r.icon} selected={reporter === r.id} onPress={() => setReporter(reporter === r.id ? null : r.id)} />
+            <Chip key={r.id} label={t(r.label)} icon={r.icon} selected={reporter === r.id} onPress={() => pickReporter(r.id)} />
           ))}
         </View>
       </View>
@@ -83,25 +123,73 @@ export default function Report() {
       <View style={{ gap: 12 }}>
         <Text style={type.section}>{t('2 · Que s’est-il passé ?')}</Text>
         <View style={styles.wrap}>
-          {CATEGORIES.map((c) => (
+          {main.map((c) => (
             <ChoiceCard key={c.id} label={t(c.label)} icon={c.icon} color={c.color} selected={category === c.id} onPress={() => setCategory(c.id)} />
           ))}
         </View>
-        <Collapsible title={t('Autres incidents')} subtitle={otherSelected ? t('Choisi : {x}', { x: t(otherSelected.label) }) : undefined} initiallyOpen={!!otherSelected}>
+        {!child && <Collapsible title={t('Autres incidents')} subtitle={otherSelected ? t('Choisi : {x}', { x: t(otherSelected.label) }) : undefined} initiallyOpen={!!otherSelected}>
           <View style={styles.wrap}>
             {OTHER_CATEGORIES.map((c) => (
               <ChoiceCard key={c.id} label={t(c.label)} icon={c.icon} color={c.color} selected={category === c.id} onPress={() => setCategory(c.id)} />
             ))}
           </View>
-        </Collapsible>
+        </Collapsible>}
+        {urgent && (
+          <View style={styles.urgent}>
+            <Text style={styles.urgentText}>
+              {child ? t('Si c’est maintenant : entre dans un commerce, approche-toi d’autres personnes et appelle le {num}.', { num: nums[0] }) : t('Si c’est grave ou en cours, appelle les secours avant de signaler.')}
+            </Text>
+            <View style={styles.wrap}>
+              {nums.map((n) => (
+                <Pressable key={n} onPress={() => { tap(); Linking.openURL(`tel:${n}`); }} style={styles.urgentNum} accessibilityLabel={t('Appeler le {num}', { num: n })}>
+                  <Text style={styles.urgentNumText}>{n}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
         {category && <Field placeholder={t('Un détail utile ? (facultatif, sans nom)')} value={details} onChangeText={setDetails} maxLength={500} />}
       </View>
 
+      {category && (
+        <View style={{ gap: 12 }}>
+          <Text style={type.section}>{t('3 · Où ?')}</Text>
+          <Segmented
+            options={[{ id: 'ici', label: t('Ici'), icon: 'location' }, { id: 'lieu', label: t('Ailleurs'), icon: 'search' }]}
+            value={where}
+            onChange={(v) => setWhere(v as 'ici' | 'lieu')}
+          />
+          {where === 'lieu' && (
+            <View style={{ gap: 8 }}>
+              <Field icon="search" placeholder={t('Rue, gare, quartier, lieu…')} value={place ? place.label : query} onChangeText={search} autoCorrect={false} />
+              {!place && results.map((r, i) => (
+                <Pressable key={`${r.lat},${r.lng},${i}`} onPress={() => { tap(); setPlace(r); setResults([]); }} style={styles.result}>
+                  <Icon name="pin" size={18} color={colors.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={type.heading} numberOfLines={1}>{r.label}</Text>
+                    {!!r.detail && <Text style={type.caption} numberOfLines={1}>{r.detail}</Text>}
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </View>
+      )}
+
       <View style={{ gap: 10 }}>
-        <Button title={t('Publier le signalement')} onPress={publish} loading={sending} disabled={!category} />
-        <Text style={[type.caption, { textAlign: 'center' }]}>{category ? t('Publié à ta position actuelle.') : t('Choisis ce qui s’est passé.')}</Text>
+        <Button title={t('Publier le signalement')} onPress={publish} loading={sending} disabled={!category || (where === 'lieu' && !place)} />
+        <Text style={[type.caption, { textAlign: 'center' }]}>{!category ? t('Choisis ce qui s’est passé.') : where === 'lieu' ? (place ? t('Publié à : {x}', { x: place.label }) : t('Choisis le lieu dans la liste.')) : t('Publié à ta position actuelle.')}</Text>
         <Text style={[type.caption, { textAlign: 'center' }]}>{t('Ne joins jamais de photo ou de vidéo de personnes.')}</Text>
       </View>
+
+      <Pressable onPress={() => { tap(); router.push('/chez-toi'); }} style={styles.home} accessibilityRole="button">
+        <View style={styles.homeIcon}><Icon name="home" size={20} color={colors.danger} /></View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[type.heading, { color: colors.danger }]}>{t('En danger chez toi ?')}</Text>
+          <Text style={type.caption}>{t('Mise en sécurité : numéros d’aide, gestes utiles et sortie rapide discrète.')}</Text>
+        </View>
+        <Icon name="chevron" size={18} color={colors.textFaint} />
+      </Pressable>
     </ScrollView>
   );
 }
@@ -115,4 +203,11 @@ const styles = StyleSheet.create({
   dangerLabel: { ...font.semibold, fontSize: 16, color: colors.danger },
   dangerNums: { ...font.bold, fontSize: 17, color: colors.danger, flexShrink: 1, textAlign: 'right' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  urgent: { backgroundColor: colors.dangerSoft, borderRadius: radius.m, padding: 16, gap: 12 },
+  urgentText: { ...font.medium, fontSize: 15, lineHeight: 21, color: colors.danger },
+  urgentNum: { backgroundColor: colors.surface, borderRadius: radius.s, paddingVertical: 10, paddingHorizontal: 18 },
+  urgentNumText: { ...font.bold, fontSize: 18, color: colors.danger },
+  result: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: radius.m, padding: 14 },
+  home: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1.5, borderColor: '#EBC2BE', backgroundColor: '#FDF6F5', borderRadius: radius.l, padding: 16 },
+  homeIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.dangerSoft, alignItems: 'center', justifyContent: 'center' },
 });

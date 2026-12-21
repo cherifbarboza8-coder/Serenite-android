@@ -41,7 +41,16 @@ export const OTHER_CATEGORIES: { id: string; label: string; icon: IconName; colo
   { id: 'suspect', label: 'Comportement suspect', icon: 'warning', color: '#C98A2B' },
   { id: 'autre', label: 'Autre', icon: 'more', color: '#55645F' },
 ];
-export const ALL_CATEGORIES = [...CATEGORIES, ...OTHER_CATEGORIES];
+// Quand un enfant ou un ado signale : des mots à sa hauteur.
+export const CHILD_CATEGORIES: { id: string; label: string; icon: IconName; color: string }[] = [
+  { id: 'suivi', label: 'Quelqu’un me suit', icon: 'follow', color: '#C62828' },
+  { id: 'peur_adulte', label: 'Un adulte m’a fait peur', icon: 'sad', color: '#8A5A3B' },
+  { id: 'embete', label: 'On m’embête ou on me vole', icon: 'eye', color: '#1E5B54' },
+  { id: 'endroit_peur', label: 'Endroit qui fait peur', icon: 'moon', color: '#C98A2B' },
+];
+export const ALL_CATEGORIES = [...CATEGORIES, ...OTHER_CATEGORIES, ...CHILD_CATEGORIES.filter((c) => c.id !== 'suivi')];
+/** Ce qui demande d'appeler les secours avant de signaler. */
+export const URGENT_CATEGORIES = ['agression', 'accident', 'vol', 'suivi', 'peur_adulte'];
 
 // Proches enregistrés sur le téléphone uniquement.
 export type Contact = { id: string; name: string; phone?: string; favorite?: boolean };

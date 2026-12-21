@@ -77,6 +77,11 @@ function Navigator() {
           options={{ presentation: 'formSheet', sheetAllowedDetents: [0.75, 0.95], sheetGrabberVisible: true, sheetCornerRadius: 28, headerShown: true, title: t('Lieux sûrs autour de moi') }}
         />
         <Stack.Screen name="phrase" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="chez-toi" options={{ presentation: 'modal', headerShown: true, title: t('En danger chez toi') }} />
+        <Stack.Screen
+          name="adresses"
+          options={{ presentation: 'formSheet', sheetAllowedDetents: [0.75, 0.95], sheetGrabberVisible: true, sheetCornerRadius: 28, headerShown: true, title: t('Adresses utiles') }}
+        />
       </Stack.Protected>
     </Stack>
   );

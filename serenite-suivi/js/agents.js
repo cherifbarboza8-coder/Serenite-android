@@ -4,7 +4,7 @@ const $ = (s) => document.querySelector(s);
 const app = $('#app');
 const esc = (t) => { const d = document.createElement('div'); d.textContent = t ?? ''; return d.innerHTML; };
 const ORGS = { police_nationale:'Police nationale', gendarmerie:'Gendarmerie', police_municipale:'Police municipale', gpsr:'Sûreté RATP (GPSR)', suge:'Sûreté SNCF (SUGE)', pompiers:'Sapeurs-pompiers', autre:'Autre service' };
-const CATS = { harcelement:'Harcèlement', agression:'Agression', vol:'Vol', eclairage:'Zone mal éclairée', suivi:'Personne suivie', accident:'Accident', suspect:'Comportement suspect', autre:'Autre' };
+const CATS = { harcelement:'Harcèlement', agression:'Agression', vol:'Vol', eclairage:'Zone mal éclairée', suivi:'Personne suivie', accident:'Accident', suspect:'Comportement suspect', autre:'Autre', peur_adulte:'Enfant : un adulte lui a fait peur', embete:'Enfant : embêté ou volé', endroit_peur:'Enfant : endroit qui fait peur' };
 const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : `il y a ${Math.floor(m/60)} h ${m%60} min`; };
 
 $('#logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };

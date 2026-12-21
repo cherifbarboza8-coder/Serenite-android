@@ -122,3 +122,34 @@ export async function fetchNearbyLines(center: LatLng, radiusM = 600): Promise<{
   const rank = (l: string) => (/^(RER|Métro|Metro|Train)/i.test(l) ? 0 : /^Tram/i.test(l) ? 1 : 2);
   return out.sort((a, b) => rank(a.line) - rank(b.line)).slice(0, 12);
 }
+
+export type Embassy = { id: string; name: string; lat: number; lng: number; country?: string; kind: 'embassy' | 'consulate'; phone?: string; website?: string };
+
+/** Ambassades et consulats autour (OpenStreetMap). `country` = code ISO du pays représenté. */
+export async function fetchEmbassies(center: LatLng, radiusM = 15000): Promise<Embassy[]> {
+  const a = `(around:${radiusM},${center.lat},${center.lng})`;
+  const query = `[out:json][timeout:25];(
+    nwr["office"="diplomatic"]${a};
+    nwr["amenity"="embassy"]${a};
+  );out center 300;`;
+  const res = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `data=${encodeURIComponent(query)}`,
+  });
+  if (!res.ok) return [];
+  const json = await res.json();
+  return (json.elements ?? [])
+    .map((e: any): Embassy | null => {
+      const tg = e.tags ?? {};
+      const lat = e.lat ?? e.center?.lat;
+      const lng = e.lon ?? e.center?.lon;
+      if (lat == null || lng == null) return null;
+      const d = tg.diplomatic ?? tg.embassy ?? '';
+      if (/liaison|non_diplomatic|delegation|permanent_mission/.test(d)) return null;
+      const kind = /consul/.test(d) ? 'consulate' : 'embassy';
+      const country = (tg.country ?? '').toUpperCase().slice(0, 2) || undefined;
+      return { id: `${e.type}${e.id}`, name: tg.name ?? tg['name:en'] ?? t('Ambassade'), lat, lng, country, kind, phone: tg.phone ?? tg['contact:phone'], website: tg.website ?? tg['contact:website'] };
+    })
+    .filter(Boolean) as Embassy[];
+}

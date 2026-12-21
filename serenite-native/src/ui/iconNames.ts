@@ -56,6 +56,10 @@ export const ICONS = {
   note: { ios: 'note.text', android: 'sticky_note_2' },
   navigate: { ios: 'location.north.fill', android: 'navigation' },
   globe: { ios: 'globe.europe.africa.fill', android: 'public' },
+  exit: { ios: 'arrow.up.right.square.fill', android: 'exit_to_app' },
+  sad: { ios: 'face.dashed.fill', android: 'sentiment_stressed' },
+  embassy: { ios: 'building.columns.fill', android: 'account_balance' },
+  edit: { ios: 'pencil', android: 'edit' },
 } as const;
 
 export type IconName = keyof typeof ICONS;
