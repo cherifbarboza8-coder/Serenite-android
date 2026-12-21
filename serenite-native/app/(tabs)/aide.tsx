@@ -1,4 +1,5 @@
 import * as Location from 'expo-location';
+import { t } from '../../src/i18n';
 import { router } from 'expo-router';
 import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,23 +30,23 @@ export default function Help() {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (perm.status !== 'granted') throw new Error();
       const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      await Share.share({ message: `Je ne me sens pas en sécurité. Ma position : ${mapsLink({ lat: l.coords.latitude, lng: l.coords.longitude })}` });
+      await Share.share({ message: t('Je ne me sens pas en sécurité. Ma position : {lien}', { lien: mapsLink({ lat: l.coords.latitude, lng: l.coords.longitude }) }) });
     } catch {
-      Alert.alert('Position indisponible', 'Active la localisation et réessaie.');
+      Alert.alert(t('Position indisponible'), t('Active la localisation et réessaie.'));
     }
   };
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.page, { paddingTop: insets.top + 16 }]}>
       <View style={{ gap: 4 }}>
-        <Text style={type.hero}>Aide</Text>
+        <Text style={type.hero}>{t('Aide')}</Text>
         <Pressable onPress={() => { tap(); router.push('/pays'); }} style={styles.country}>
-          <Text style={type.muted}>{country.flag}  {country.code === '--' ? 'Pays non détecté' : country.name}</Text>
-          <Text style={styles.change}>Changer</Text>
+          <Text style={type.muted}>{country.flag}  {country.code === '--' ? t('Pays non détecté') : country.name}</Text>
+          <Text style={styles.change}>{t('Changer')}</Text>
         </Pressable>
       </View>
 
-      <Pressable onPress={() => { tap(); dial(main.num); }} style={({ pressed }) => [styles.sos, pressed && { opacity: 0.92 }]} accessibilityRole="button" accessibilityLabel={`Appeler le ${main.num}`}>
+      <Pressable onPress={() => { tap(); dial(main.num); }} style={({ pressed }) => [styles.sos, pressed && { opacity: 0.92 }]} accessibilityRole="button" accessibilityLabel={t('Appeler le {num}', { num: main.num })}>
         <View style={styles.sosRing}><Icon name="phone" size={30} color={colors.danger} /></View>
         <View style={{ flex: 1 }}>
           <Text style={styles.sosNum}>{main.num}</Text>
@@ -54,7 +55,7 @@ export default function Help() {
       </Pressable>
 
       {others.length > 0 && (
-        <Group title="Autres numéros">
+        <Group title={t('Autres numéros')}>
           {others.map((x) => {
             const k = KIND_ICON[x.kind];
             return <Row key={x.num} icon={k.icon} iconBg={k.bg} iconColor={k.fg} title={x.num} subtitle={x.label} onPress={() => dial(x.num, x.kind === 'sms')} />;
@@ -62,17 +63,17 @@ export default function Help() {
         </Group>
       )}
 
-      <Group title="Trouver de l’aide autour">
-        <Row icon="shield" iconBg={colors.successSoft} iconColor={colors.success} title="Lieu sûr le plus proche" subtitle="Police, hôpital, pharmacie, hôtel ouverts" onPress={() => router.push('/refuges')} />
-        <Row icon="translate" iconBg="#E6EEFA" iconColor="#2F5DA8" title="Phrase d’aide dans la langue locale" subtitle="« Aidez-moi, appelez la police », à montrer" onPress={() => router.push('/phrase')} />
+      <Group title={t('Trouver de l’aide autour')}>
+        <Row icon="shield" iconBg={colors.successSoft} iconColor={colors.success} title={t('Lieu sûr le plus proche')} subtitle={t('Police, hôpital, pharmacie, hôtel ouverts')} onPress={() => router.push('/refuges')} />
+        <Row icon="translate" iconBg="#E6EEFA" iconColor="#2F5DA8" title={t('Phrase d’aide dans la langue locale')} subtitle={t('« Aidez-moi, appelez la police », à montrer')} onPress={() => router.push('/phrase')} />
       </Group>
 
-      <Group title="Se sortir d’une situation">
-        <Row icon="phone" iconBg={colors.successSoft} iconColor={colors.success} title="Recevoir un faux appel" subtitle="Ton téléphone sonne dans 5 secondes" onPress={() => router.push('/faux-appel')} />
-        <Row icon="location" iconBg={colors.accentSoft} iconColor={colors.accent} title="Envoyer ma position" subtitle="À la personne de ton choix" onPress={sendPosition} />
+      <Group title={t('Se sortir d’une situation')}>
+        <Row icon="phone" iconBg={colors.successSoft} iconColor={colors.success} title={t('Recevoir un faux appel')} subtitle={t('Ton téléphone sonne dans 5 secondes')} onPress={() => router.push('/faux-appel')} />
+        <Row icon="location" iconBg={colors.accentSoft} iconColor={colors.accent} title={t('Envoyer ma position')} subtitle={t('À la personne de ton choix')} onPress={sendPosition} />
       </Group>
 
-      <Text style={[type.caption, { textAlign: 'center' }]}>Le 112 fonctionne dans toute l’Europe et sur la plupart des mobiles.</Text>
+      <Text style={[type.caption, { textAlign: 'center' }]}>{t('Le 112 fonctionne dans toute l’Europe et sur la plupart des mobiles.')}</Text>
     </ScrollView>
   );
 }

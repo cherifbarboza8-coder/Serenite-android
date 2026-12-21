@@ -1,3 +1,4 @@
+import { t } from './i18n';
 // Rappel « Bien arrivé·e ? » : notification locale à l'heure prévue d'arrivée.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
@@ -13,7 +14,7 @@ export async function scheduleCheckin(minutes: number) {
   if (!perm.granted) return false;
   await cancelCheckin();
   const id = await Notifications.scheduleNotificationAsync({
-    content: { title: 'Bien arrivé·e ?', body: 'Ouvre Sérénité et confirme ton arrivée : ton proche sera rassuré.' },
+    content: { title: t('Bien arrivé·e ?'), body: t('Ouvre Sérénité et confirme ton arrivée : ton proche sera rassuré.') },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: minutes * 60 },
   });
   await AsyncStorage.setItem(KEY, id);

@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { t } from '../src/i18n';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,8 +36,8 @@ export default function FakeCall() {
   if (phase === 'wait')
     return (
       <Pressable style={[styles.screen, { justifyContent: 'center', alignItems: 'center' }]} onPress={hangUp}>
-        <Text style={styles.sub}>Le faux appel arrive dans quelques secondes…</Text>
-        <Text style={[styles.sub, { fontSize: 13, marginTop: 8 }]}>Touchez pour annuler</Text>
+        <Text style={styles.sub}>{t('Le faux appel arrive dans quelques secondes…')}</Text>
+        <Text style={[styles.sub, { fontSize: 13, marginTop: 8 }]}>{t('Touchez pour annuler')}</Text>
       </Pressable>
     );
 
@@ -52,17 +53,17 @@ export default function FakeCall() {
       </View>
       <View style={styles.buttons}>
         <View style={styles.btnCol}>
-          <Pressable style={[styles.round, { backgroundColor: '#FF3B30' }]} onPress={hangUp} accessibilityLabel="Raccrocher">
+          <Pressable style={[styles.round, { backgroundColor: '#FF3B30' }]} onPress={hangUp} accessibilityLabel={t('Raccrocher')}>
             <Icon name="phoneDown" size={30} color="#fff" />
           </Pressable>
-          <Text style={styles.btnLabel}>{phase === 'talk' ? 'Raccrocher' : 'Refuser'}</Text>
+          <Text style={styles.btnLabel}>{phase === 'talk' ? t('Raccrocher') : t('Refuser')}</Text>
         </View>
         {phase === 'ring' && (
           <View style={styles.btnCol}>
-            <Pressable style={[styles.round, { backgroundColor: '#34C759' }]} onPress={() => setPhase('talk')} accessibilityLabel="Décrocher">
+            <Pressable style={[styles.round, { backgroundColor: '#34C759' }]} onPress={() => setPhase('talk')} accessibilityLabel={t('Décrocher')}>
               <Icon name="phone" size={30} color="#fff" />
             </Pressable>
-            <Text style={styles.btnLabel}>Accepter</Text>
+            <Text style={styles.btnLabel}>{t('Accepter')}</Text>
           </View>
         )}
       </View>

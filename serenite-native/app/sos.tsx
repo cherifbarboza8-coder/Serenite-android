@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { t } from '../src/i18n';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert as RNAlert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -35,31 +36,31 @@ export default function SOS() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       refresh();
     } catch (e: any) {
-      RNAlert.alert('Alerte non envoyée', `${e?.message ?? 'Vérifie ta connexion.'}\nAppelle le ${main.num}.`);
+      RNAlert.alert(t('Alerte non envoyée'), `${e?.message ?? 'Vérifie ta connexion.'}\nAppelle le ${main.num}.`);
     } finally {
       setSending(false);
     }
   };
 
   const stop = () =>
-    RNAlert.alert('Tout va bien ?', 'L’alerte sera close et ta position ne sera plus partagée.', [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Clore l’alerte', onPress: async () => { await closeAlert(); await stopIfIdle(); refresh(); } },
+    RNAlert.alert(t('Tout va bien ?'), t('L’alerte sera close et ta position ne sera plus partagée.'), [
+      { text: t('Annuler'), style: 'cancel' },
+      { text: t('Clore l’alerte'), onPress: async () => { await closeAlert(); await stopIfIdle(); refresh(); } },
     ]);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 20 }]}>
       <View style={styles.top}>
-        <Text style={styles.title}>SOS</Text>
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel="Fermer" style={styles.close}>
+        <Text style={styles.title}>{t('SOS')}</Text>
+        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Fermer')} style={styles.close}>
           <Icon name="close" size={18} color="#fff" />
         </Pressable>
       </View>
 
-      <Pressable onPress={() => { tap(); Linking.openURL(`tel:${main.num}`); }} style={styles.call} accessibilityRole="button" accessibilityLabel={`Appeler le ${main.num}`}>
+      <Pressable onPress={() => { tap(); Linking.openURL(`tel:${main.num}`); }} style={styles.call} accessibilityRole="button" accessibilityLabel={t('Appeler le {num}', { num: main.num })}>
         <Icon name="phone" size={34} color={colors.danger} />
         <Text style={styles.callNum}>{main.num}</Text>
-        <Text style={styles.callLabel}>{main.label} · {country.code === '--' ? 'partout' : country.name}</Text>
+        <Text style={styles.callLabel}>{main.label} · {country.code === '--' ? t('partout') : country.name}</Text>
       </Pressable>
 
       {alert === undefined ? (
@@ -68,14 +69,14 @@ export default function SOS() {
         <View style={styles.status}>
           <View style={styles.statusHead}>
             <View style={[styles.dot, { backgroundColor: alert.status === 'taken' ? '#7BE0A6' : '#FFD27A' }]} />
-            <Text style={styles.statusTitle}>{alert.status === 'taken' ? 'Alerte prise en charge' : 'Alerte envoyée aux agents'}</Text>
+            <Text style={styles.statusTitle}>{alert.status === 'taken' ? t('Alerte prise en charge') : t('Alerte envoyée aux agents')}</Text>
           </View>
           <Text style={styles.statusText}>
             {alert.status === 'taken'
-              ? `${ORG_LABELS[alert.taken_org ?? 'autre']} a vu ton alerte et suit ta position.`
-              : 'Les agents vérifiés à proximité voient ta position. Reste dans un lieu éclairé et fréquenté.'}
+              ? t('{org} a vu ton alerte et suit ta position.', { org: t(ORG_LABELS[alert.taken_org ?? 'autre']) })
+              : t('Les agents vérifiés à proximité voient ta position. Reste dans un lieu éclairé et fréquenté.')}
           </Text>
-          <Pressable onPress={stop} style={styles.stop}><Text style={styles.stopText}>Tout va bien, clore l’alerte</Text></Pressable>
+          <Pressable onPress={stop} style={styles.stop}><Text style={styles.stopText}>{t('Tout va bien, clore l’alerte')}</Text></Pressable>
         </View>
       ) : (
         <Pressable onPress={alertAgents} disabled={sending} style={styles.agents} accessibilityRole="button">
@@ -83,8 +84,8 @@ export default function SOS() {
             <>
               <Icon name="police" size={24} color={colors.primaryDark} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.agentsTitle}>Alerter les agents à proximité</Text>
-                <Text style={styles.agentsSub}>Police, gendarmerie, sûreté SNCF et RATP vérifiées sur Sérénité</Text>
+                <Text style={styles.agentsTitle}>{t('Alerter les agents à proximité')}</Text>
+                <Text style={styles.agentsSub}>{t('Police, gendarmerie, sûreté SNCF et RATP vérifiées sur Sérénité')}</Text>
               </View>
             </>
           )}
@@ -92,11 +93,11 @@ export default function SOS() {
       )}
 
       <View style={styles.more}>
-        <Pressable onPress={() => { router.back(); router.push('/faux-appel'); }} style={styles.small}><Icon name="phone" size={18} color="#fff" /><Text style={styles.smallText}>Faux appel</Text></Pressable>
-        <Pressable onPress={() => { router.back(); router.push('/pays'); }} style={styles.small}><Icon name="globe" size={18} color="#fff" /><Text style={styles.smallText}>Tous les numéros</Text></Pressable>
-        <Pressable onPress={() => { router.back(); router.push('/phrase'); }} style={styles.small}><Icon name="translate" size={18} color="#fff" /><Text style={styles.smallText}>Phrase locale</Text></Pressable>
+        <Pressable onPress={() => { router.back(); router.push('/faux-appel'); }} style={styles.small}><Icon name="phone" size={18} color="#fff" /><Text style={styles.smallText}>{t('Faux appel')}</Text></Pressable>
+        <Pressable onPress={() => { router.back(); router.push('/pays'); }} style={styles.small}><Icon name="globe" size={18} color="#fff" /><Text style={styles.smallText}>{t('Tous les numéros')}</Text></Pressable>
+        <Pressable onPress={() => { router.back(); router.push('/phrase'); }} style={styles.small}><Icon name="translate" size={18} color="#fff" /><Text style={styles.smallText}>{t('Phrase locale')}</Text></Pressable>
       </View>
-      <Text style={styles.note}>L’alerte aux agents ne remplace pas un appel aux secours.</Text>
+      <Text style={styles.note}>{t('L’alerte aux agents ne remplace pas un appel aux secours.')}</Text>
     </View>
   );
 }

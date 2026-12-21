@@ -24,20 +24,21 @@ type Filter = 'ouverts' | 'tous';
 export default function SafePlaces() {
   const [me, setMe] = useState<LatLng | null>(null);
   const [pois, setPois] = useState<Poi[] | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'perm' | 'net' | null>(null);
   const [filter, setFilter] = useState<Filter>('ouverts');
 
   useEffect(() => {
     (async () => {
       const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== 'granted') throw new Error('perm');
-      const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      if (perm.status !== 'granted') return setError('perm');
+      const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null);
+      if (!l) return setError('perm');
       const p = { lat: l.coords.latitude, lng: l.coords.longitude };
       setMe(p);
       let list = await fetchPois(p, 1200);
       if (list.length < 5) list = await fetchPois(p, 3000);
       setPois(list);
-    })().catch(() => setError(true));
+    })().catch(() => setError('net'));
   }, []);
 
   const list = useMemo(() => {
@@ -78,7 +79,7 @@ export default function SafePlaces() {
       }
       ListEmptyComponent={
         error ? (
-          <Text style={styles.empty}>{t('Active la localisation pour voir les lieux sûrs autour de toi.')}</Text>
+          <Text style={styles.empty}>{error === 'perm' ? t('Active la localisation pour voir les lieux sûrs autour de toi.') : t('Impossible de charger les lieux. Vérifie ta connexion.')}</Text>
         ) : pois === null ? (
           <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
         ) : (

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FOLLOW_BASE_URL } from './config';
 import type { Trip } from './supabase';
@@ -5,8 +6,10 @@ import type { IconName } from './ui/Icon';
 
 export function shareText(trip: Trip) {
   const link = `${FOLLOW_BASE_URL}/${trip.share_token}`;
-  const dest = trip.destination_label ? ` vers ${trip.destination_label.split(',')[0]}` : '';
-  return `${trip.traveler_name || 'Je'} partage son trajet${dest} avec toi sur Sérénité. Suis-le en direct, sans rien installer : ${link}`;
+  const who = trip.traveler_name || t('Ton proche');
+  return trip.destination_label
+    ? t('{nom} partage son trajet vers {dest} avec toi sur Sérénité. Suis-le en direct, sans rien installer : {lien}', { nom: who, dest: trip.destination_label.split(',')[0], lien: link })
+    : t('{nom} partage son trajet avec toi sur Sérénité. Suis-le en direct, sans rien installer : {lien}', { nom: who, lien: link });
 }
 
 export type Transport = 'pied' | 'velo' | 'transports' | 'voiture' | 'vtc';
@@ -64,12 +67,12 @@ export async function saveStay(s: StaySheet) {
 }
 export function stayText(s: StaySheet, name: string) {
   const lines = [
-    `Fiche séjour de ${name || 'votre proche'} (Sérénité)`,
-    s.ville && `Destination : ${s.ville}`,
-    (s.arrivee || s.depart) && `Dates : ${s.arrivee || '?'} → ${s.depart || '?'}`,
-    s.hebergement && `Hébergement : ${s.hebergement}`,
-    s.contactSurPlace && `Contact sur place : ${s.contactSurPlace}`,
-    s.notes && `Notes : ${s.notes}`,
+    t('Fiche séjour de {nom} (Sérénité)', { nom: name || t('votre proche') }),
+    s.ville && `${t('Destination')} : ${s.ville}`,
+    (s.arrivee || s.depart) && `${t('Dates')} : ${s.arrivee || '?'} → ${s.depart || '?'}`,
+    s.hebergement && `${t('Hébergement')} : ${s.hebergement}`,
+    s.contactSurPlace && `${t('Contact sur place')} : ${s.contactSurPlace}`,
+    s.notes && `${t('Notes')} : ${s.notes}`,
   ];
   return lines.filter(Boolean).join('\n');
 }

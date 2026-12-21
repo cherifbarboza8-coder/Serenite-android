@@ -1,3 +1,4 @@
+import { getLang, t } from './i18n';
 import { isOpenNow } from './hours';
 export type LatLng = { lat: number; lng: number };
 
@@ -20,7 +21,7 @@ export type Place = { label: string; detail: string; lat: number; lng: number };
 export async function searchPlaces(query: string, near?: LatLng): Promise<Place[]> {
   const q = query.trim();
   if (q.length < 3) return [];
-  const params = new URLSearchParams({ q, lang: 'fr', limit: '6' });
+  const params = new URLSearchParams({ q, lang: getLang(), limit: '6' });
   if (near) {
     params.set('lat', String(near.lat));
     params.set('lon', String(near.lng));
@@ -30,7 +31,7 @@ export async function searchPlaces(query: string, near?: LatLng): Promise<Place[
   const json = await res.json();
   return (json.features ?? []).map((f: any) => {
     const p = f.properties ?? {};
-    const label = [p.name, p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street].filter(Boolean)[0] ?? 'Lieu';
+    const label = [p.name, p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street].filter(Boolean)[0] ?? t('Lieu');
     const detail = [p.postcode, p.city ?? p.town ?? p.village, p.country].filter(Boolean).join(' ');
     return { label, detail, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] };
   });
@@ -105,7 +106,7 @@ export async function fetchNearbyLines(center: LatLng, radiusM = 600): Promise<{
   if (!res.ok) return [];
   const json = await res.json();
   const station = (json.elements ?? []).find((e: any) => e.type === 'node')?.tags?.name;
-  const kind: Record<string, string> = { subway: 'Métro', train: 'Train', light_rail: 'RER', tram: 'Tram', bus: 'Bus', monorail: 'Métro' };
+  const kind: Record<string, string> = { subway: t('Métro'), train: t('Train'), light_rail: 'RER', tram: t('Tram'), bus: t('Bus'), monorail: t('Métro') };
   const seen = new Set<string>();
   const out: { line: string; station?: string }[] = [];
   for (const e of json.elements ?? []) {

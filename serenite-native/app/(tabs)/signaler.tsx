@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { t } from '../../src/i18n';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -26,7 +27,7 @@ export default function Report() {
     setSending(true);
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== 'granted') throw new Error('La position est nécessaire pour placer le signalement sur la carte.');
+      if (perm.status !== 'granted') throw new Error(t('La position est nécessaire pour placer le signalement sur la carte.'));
       const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       const { data: u } = await supabase.auth.getUser();
       const { error } = await supabase.from('incidents').insert({
@@ -42,12 +43,12 @@ export default function Report() {
       setCategory(null);
       setReporter(null);
       setDetails('');
-      Alert.alert('Merci', 'Ton signalement est en ligne, sans ton nom. Il aide les autres pendant 30 jours.', [
-        { text: 'Voir sur la carte', onPress: () => router.navigate('/') },
-        { text: 'OK' },
+      Alert.alert(t('Merci'), t('Ton signalement est en ligne, sans ton nom. Il aide les autres pendant 30 jours.'), [
+        { text: t('Voir sur la carte'), onPress: () => router.navigate('/') },
+        { text: t('OK') },
       ]);
     } catch (e: any) {
-      Alert.alert('Publication impossible', e?.message ?? 'Réessaie.');
+      Alert.alert(t('Publication impossible'), e?.message ?? t('Réessaie.'));
     } finally {
       setSending(false);
     }
@@ -57,49 +58,49 @@ export default function Report() {
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.page, { paddingTop: insets.top + 16 }]} keyboardShouldPersistTaps="handled">
       <View style={styles.head}>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={type.hero}>Signaler</Text>
-          <Text style={type.muted}>Signale ce que tu as vu, ça reste anonyme.</Text>
+          <Text style={type.hero}>{t('Signaler')}</Text>
+          <Text style={type.muted}>{t('Signale ce que tu as vu, ça reste anonyme.')}</Text>
         </View>
-        <Pressable onPress={() => router.push('/compte')} style={styles.avatar} accessibilityLabel="Mon compte">
+        <Pressable onPress={() => router.push('/compte')} style={styles.avatar} accessibilityLabel={t('Mon compte')}>
           <Text style={styles.avatarText}>{(name || '·').charAt(0).toUpperCase()}</Text>
         </Pressable>
       </View>
 
-      <Pressable onPress={() => { tap(); router.push('/pays'); }} style={styles.danger} accessibilityLabel="En danger, voir les numéros d’urgence">
-        <Text style={styles.dangerLabel}>En danger · {country.code === '--' ? 'Partout' : country.name}</Text>
+      <Pressable onPress={() => { tap(); router.push('/pays'); }} style={styles.danger} accessibilityLabel={t('En danger, voir les numéros d’urgence')}>
+        <Text style={styles.dangerLabel}>{t('En danger')} · {country.code === '--' ? t('Partout') : country.name}</Text>
         <Text style={styles.dangerNums}>{shortList(country).join('  ·  ')}</Text>
       </Pressable>
 
       <View style={{ gap: 12 }}>
-        <Text style={type.section}>1 · Qui signale ?</Text>
+        <Text style={type.section}>{t('1 · Qui signale ?')}</Text>
         <View style={styles.wrap}>
           {REPORTERS.map((r) => (
-            <Chip key={r.id} label={r.label} icon={r.icon} selected={reporter === r.id} onPress={() => setReporter(reporter === r.id ? null : r.id)} />
+            <Chip key={r.id} label={t(r.label)} icon={r.icon} selected={reporter === r.id} onPress={() => setReporter(reporter === r.id ? null : r.id)} />
           ))}
         </View>
       </View>
 
       <View style={{ gap: 12 }}>
-        <Text style={type.section}>2 · Que s’est-il passé ?</Text>
+        <Text style={type.section}>{t('2 · Que s’est-il passé ?')}</Text>
         <View style={styles.wrap}>
           {CATEGORIES.map((c) => (
-            <ChoiceCard key={c.id} label={c.label} icon={c.icon} color={c.color} selected={category === c.id} onPress={() => setCategory(c.id)} />
+            <ChoiceCard key={c.id} label={t(c.label)} icon={c.icon} color={c.color} selected={category === c.id} onPress={() => setCategory(c.id)} />
           ))}
         </View>
-        <Collapsible title="Autres incidents" subtitle={otherSelected ? `Choisi : ${otherSelected.label}` : undefined} initiallyOpen={!!otherSelected}>
+        <Collapsible title={t('Autres incidents')} subtitle={otherSelected ? t('Choisi : {x}', { x: t(otherSelected.label) }) : undefined} initiallyOpen={!!otherSelected}>
           <View style={styles.wrap}>
             {OTHER_CATEGORIES.map((c) => (
-              <ChoiceCard key={c.id} label={c.label} icon={c.icon} color={c.color} selected={category === c.id} onPress={() => setCategory(c.id)} />
+              <ChoiceCard key={c.id} label={t(c.label)} icon={c.icon} color={c.color} selected={category === c.id} onPress={() => setCategory(c.id)} />
             ))}
           </View>
         </Collapsible>
-        {category && <Field placeholder="Un détail utile ? (facultatif, sans nom)" value={details} onChangeText={setDetails} maxLength={500} />}
+        {category && <Field placeholder={t('Un détail utile ? (facultatif, sans nom)')} value={details} onChangeText={setDetails} maxLength={500} />}
       </View>
 
       <View style={{ gap: 10 }}>
-        <Button title="Publier le signalement" onPress={publish} loading={sending} disabled={!category} />
-        <Text style={[type.caption, { textAlign: 'center' }]}>{category ? 'Publié à ta position actuelle.' : 'Choisis ce qui s’est passé.'}</Text>
-        <Text style={[type.caption, { textAlign: 'center' }]}>Ne joins jamais de photo ou de vidéo de personnes.</Text>
+        <Button title={t('Publier le signalement')} onPress={publish} loading={sending} disabled={!category} />
+        <Text style={[type.caption, { textAlign: 'center' }]}>{category ? t('Publié à ta position actuelle.') : t('Choisis ce qui s’est passé.')}</Text>
+        <Text style={[type.caption, { textAlign: 'center' }]}>{t('Ne joins jamais de photo ou de vidéo de personnes.')}</Text>
       </View>
     </ScrollView>
   );

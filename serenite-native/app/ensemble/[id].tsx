@@ -1,4 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { t } from '../../src/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,23 +32,23 @@ export default function GroupScreen() {
     return () => clearInterval(t);
   }, [load]);
 
-  const join = async () => { setBusy(true); try { await joinGroup(id); await load(); } catch (e: any) { Alert.alert('Impossible de rejoindre', e?.message); } finally { setBusy(false); } };
-  const leave = () => Alert.alert('Quitter ce départ ?', undefined, [
-    { text: 'Annuler', style: 'cancel' },
-    { text: 'Quitter', style: 'destructive', onPress: async () => { await leaveGroup(id); router.back(); } },
+  const join = async () => { setBusy(true); try { await joinGroup(id); await load(); } catch (e: any) { Alert.alert(t('Impossible de rejoindre'), e?.message); } finally { setBusy(false); } };
+  const leave = () => Alert.alert(t('Quitter ce départ ?'), undefined, [
+    { text: t('Annuler'), style: 'cancel' },
+    { text: t('Quitter'), style: 'destructive', onPress: async () => { await leaveGroup(id); router.back(); } },
   ]);
   const post = async () => {
     const body = text.trim();
     if (!body) return;
     setText('');
-    try { await send(id, body); await load(); setTimeout(() => scroll.current?.scrollToEnd(), 100); } catch (e: any) { Alert.alert('Message non envoyé', e?.message); }
+    try { await send(id, body); await load(); setTimeout(() => scroll.current?.scrollToEnd(), 100); } catch (e: any) { Alert.alert(t('Message non envoyé'), e?.message); }
   };
   const report = (p: Person) => {
     if (p.is_me) return;
-    Alert.alert(`Signaler ${p.display_name} ?`, 'L’équipe Sérénité examinera ce signalement. Tu peux aussi quitter le départ.', [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Comportement inapproprié', onPress: () => reportMember(p.user_id, id, 'Comportement inapproprié').then(() => Alert.alert('Merci', 'Signalement envoyé.')) },
-      { text: 'Pas une femme / faux profil', style: 'destructive', onPress: () => reportMember(p.user_id, id, 'Faux profil').then(() => Alert.alert('Merci', 'Signalement envoyé. Quitte le départ si tu te sens en danger.')) },
+    Alert.alert(t('Signaler {nom} ?', { nom: p.display_name }), t('L’équipe Sérénité examinera ce signalement. Tu peux aussi quitter le départ.'), [
+      { text: t('Annuler'), style: 'cancel' },
+      { text: t('Comportement inapproprié'), onPress: () => reportMember(p.user_id, id, 'Comportement inapproprié').then(() => Alert.alert(t('Merci'), t('Signalement envoyé.'))) },
+      { text: t('Pas une femme / faux profil'), style: 'destructive', onPress: () => reportMember(p.user_id, id, 'Faux profil').then(() => Alert.alert(t('Merci'), t('Signalement envoyé. Quitte le départ si tu te sens en danger.'))) },
     ]);
   };
 
@@ -55,7 +56,7 @@ export default function GroupScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-      <Stack.Screen options={{ title: g?.line ?? 'Départ', headerShown: true }} />
+      <Stack.Screen options={{ title: g?.line ?? t('Départ'), headerShown: true }} />
       <ScrollView ref={scroll} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         {g ? (
           <View style={styles.card}>
@@ -64,13 +65,13 @@ export default function GroupScreen() {
             <View style={styles.row}><Icon name="calendar" size={18} color={colors.primary} /><Text style={type.body}>{timeLabel(g.depart_at)}</Text></View>
             {car && <View style={styles.row}><Icon name="users" size={18} color={colors.primary} /><Text style={type.body}>Voiture de {car.toLowerCase()}</Text></View>}
             {g.note ? <Text style={type.muted}>« {g.note} »</Text> : null}
-            <Text style={type.caption}>On se retrouve sur le quai, dans un endroit éclairé, puis on monte ensemble.</Text>
+            <Text style={type.caption}>{t('On se retrouve sur le quai, dans un endroit éclairé, puis on monte ensemble.')}</Text>
           </View>
         ) : (
-          <Text style={type.muted}>Ce départ n’est plus disponible.</Text>
+          <Text style={type.muted}>{t('Ce départ n’est plus disponible.')}</Text>
         )}
 
-        {!joined && g && <Button title="J’y vais aussi" icon="users" onPress={join} loading={busy} />}
+        {!joined && g && <Button title={t('J’y vais aussi')} icon="users" onPress={join} loading={busy} />}
 
         {joined && (
           <>
@@ -82,32 +83,32 @@ export default function GroupScreen() {
                     <View style={[styles.bubble, p.is_me && { backgroundColor: colors.primary }]}>
                       <Text style={[styles.initial, p.is_me && { color: '#fff' }]}>{p.display_name.charAt(0).toUpperCase()}</Text>
                     </View>
-                    <Text style={type.caption} numberOfLines={1}>{p.is_me ? 'Moi' : p.display_name}</Text>
+                    <Text style={type.caption} numberOfLines={1}>{p.is_me ? t('Moi') : p.display_name}</Text>
                   </Pressable>
                 ))}
               </View>
-              <Text style={type.caption}>Appui long sur une membre pour la signaler.</Text>
+              <Text style={type.caption}>{t('Appui long sur une membre pour la signaler.')}</Text>
             </View>
 
             <View style={{ gap: 8 }}>
-              <Text style={type.section}>Discussion</Text>
-              {msgs.length === 0 && <Text style={type.muted}>Dis bonjour, précise où tu attends sur le quai.</Text>}
+              <Text style={type.section}>{t('Discussion')}</Text>
+              {msgs.length === 0 && <Text style={type.muted}>{t('Dis bonjour, précise où tu attends sur le quai.')}</Text>}
               {msgs.map((m) => (
                 <View key={m.id} style={[styles.msg, m.is_me ? styles.mine : styles.theirs]}>
                   {!m.is_me && <Text style={styles.author}>{m.author}</Text>}
                   <Text style={[type.body, { fontSize: 16 }, m.is_me && { color: '#fff' }]}>{m.body}</Text>
                 </View>
               ))}
-              <Text style={[type.caption, { textAlign: 'center' }]}>Les messages s’effacent 2 h après le départ.</Text>
+              <Text style={[type.caption, { textAlign: 'center' }]}>{t('Les messages s’effacent 2 h après le départ.')}</Text>
             </View>
-            <Button title="Quitter ce départ" variant="plain" onPress={leave} />
+            <Button title={t('Quitter ce départ')} variant="plain" onPress={leave} />
           </>
         )}
       </ScrollView>
       {joined && (
         <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-          <TextInput value={text} onChangeText={setText} placeholder="Message au groupe" placeholderTextColor={colors.textFaint} style={styles.input} maxLength={500} multiline />
-          <Pressable onPress={() => { tap(); post(); }} style={[styles.send, !text.trim() && { opacity: 0.4 }]} disabled={!text.trim()} accessibilityLabel="Envoyer">
+          <TextInput value={text} onChangeText={setText} placeholder={t('Message au groupe')} placeholderTextColor={colors.textFaint} style={styles.input} maxLength={500} multiline />
+          <Pressable onPress={() => { tap(); post(); }} style={[styles.send, !text.trim() && { opacity: 0.4 }]} disabled={!text.trim()} accessibilityLabel={t('Envoyer')}>
             <Icon name="navigate" size={18} color="#fff" />
           </Pressable>
         </View>

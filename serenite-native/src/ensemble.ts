@@ -1,3 +1,4 @@
+import { getLang, t } from './i18n';
 // Mode Ensemble : se regrouper entre femmes vérifiées par parrainage, par ligne, direction, heure et voiture.
 import { supabase } from './supabase';
 
@@ -105,9 +106,9 @@ export async function redeem(code: string) {
 export function timeLabel(iso: string) {
   const d = new Date(iso);
   const mins = Math.round((d.getTime() - Date.now()) / 60000);
-  const hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  if (mins < -5) return `parti à ${hm}`;
-  if (mins <= 1) return `maintenant · ${hm}`;
-  if (mins < 60) return `dans ${mins} min · ${hm}`;
+  const hm = d.toLocaleTimeString(getLang() === 'en' ? 'en-GB' : 'fr-FR', { hour: '2-digit', minute: '2-digit' });
+  if (mins < -5) return t('parti à {h}', { h: hm });
+  if (mins <= 1) return `${t('maintenant')} · ${hm}`;
+  if (mins < 60) return `${t('dans {n} min', { n: mins })} · ${hm}`;
   return hm;
 }

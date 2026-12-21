@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { t } from '../../src/i18n';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -43,7 +44,7 @@ export default function NewDeparture() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       router.replace(`/ensemble/${id}`);
     } catch (e: any) {
-      Alert.alert('Publication impossible', e?.message ?? 'Réessaie.');
+      Alert.alert(t('Publication impossible'), e?.message ?? t('Réessaie.'));
     } finally {
       setBusy(false);
     }
@@ -52,40 +53,40 @@ export default function NewDeparture() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-        <Text style={type.title}>Proposer un départ</Text>
+        <Text style={type.title}>{t('Proposer un départ')}</Text>
 
         <View style={styles.block}>
-          <Text style={type.section}>Quelle ligne ?</Text>
+          <Text style={type.section}>{t('Quelle ligne ?')}</Text>
           {loadingLines ? <ActivityIndicator color={colors.primary} /> : lines.length > 0 && (
             <View style={styles.wrap}>{lines.map((l) => <Chip key={l} label={l} selected={line === l} onPress={() => setLine(l)} />)}</View>
           )}
-          <Field icon="train" placeholder="Ex. RER B, Métro 13, Bus 38" value={line} onChangeText={setLine} maxLength={60} />
+          <Field icon="train" placeholder={t('Ex. RER B, Métro 13, Bus 38')} value={line} onChangeText={setLine} maxLength={60} />
         </View>
 
         <View style={styles.block}>
-          <Text style={type.section}>D’où, vers où ?</Text>
-          <Field icon="pin" placeholder="Gare ou station de départ" value={station} onChangeText={setStation} maxLength={80} />
-          <Field icon="navigate" placeholder="Direction (facultatif)" value={direction} onChangeText={setDirection} maxLength={80} />
+          <Text style={type.section}>{t('D’où, vers où ?')}</Text>
+          <Field icon="pin" placeholder={t('Gare ou station de départ')} value={station} onChangeText={setStation} maxLength={80} />
+          <Field icon="navigate" placeholder={t('Direction (facultatif)')} value={direction} onChangeText={setDirection} maxLength={80} />
         </View>
 
         <View style={styles.block}>
-          <Text style={type.section}>Quand ?</Text>
+          <Text style={type.section}>{t('Quand ?')}</Text>
           <View style={styles.wrap}>
-            {IN.map((m) => <Chip key={m} label={m === 0 ? 'Maintenant' : `Dans ${m} min`} selected={inMin === m} onPress={() => setInMin(m)} />)}
+            {IN.map((m) => <Chip key={m} label={m === 0 ? t('Maintenant') : t('Dans {n} min', { n: m })} selected={inMin === m} onPress={() => setInMin(m)} />)}
           </View>
         </View>
 
         <View style={styles.block}>
-          <Text style={type.section}>Quelle voiture ?</Text>
+          <Text style={type.section}>{t('Quelle voiture ?')}</Text>
           <View style={styles.wrap}>
-            {CARS.map((c) => <Chip key={c.id} label={c.label} selected={car === c.id} onPress={() => setCar(car === c.id ? null : c.id)} />)}
+            {CARS.map((c) => <Chip key={c.id} label={t(c.label)} selected={car === c.id} onPress={() => setCar(car === c.id ? null : c.id)} />)}
           </View>
-          <Text style={type.caption}>La voiture de tête est souvent près du conducteur.</Text>
+          <Text style={type.caption}>{t('La voiture de tête est souvent près du conducteur.')}</Text>
         </View>
 
-        <Field icon="note" placeholder="Un mot ? (ex. « je porte une veste jaune »)" value={note} onChangeText={setNote} maxLength={200} />
-        <Button title="Publier le départ" onPress={publish} loading={busy} disabled={!line.trim() || !station.trim()} />
-        <Text style={[type.caption, { textAlign: 'center' }]}>Visible uniquement par les membres d’Ensemble, jusqu’à 1 h après le départ.</Text>
+        <Field icon="note" placeholder={t('Un mot ? (ex. « je porte une veste jaune »)')} value={note} onChangeText={setNote} maxLength={200} />
+        <Button title={t('Publier le départ')} onPress={publish} loading={busy} disabled={!line.trim() || !station.trim()} />
+        <Text style={[type.caption, { textAlign: 'center' }]}>{t('Visible uniquement par les membres d’Ensemble, jusqu’à 1 h après le départ.')}</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -5,7 +5,7 @@ import { Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shortList, useCountry } from '../../src/emergency';
 import { distanceM, fetchPois, formatDistance, LatLng, Place, Poi, POI_LABELS, PoiKind, searchPlaces } from '../../src/geo';
-import { t } from '../../src/i18n';
+import { getLang, t } from '../../src/i18n';
 import { useSession } from '../../src/session';
 import { ALL_CATEGORIES } from '../../src/shared';
 import { Incident, supabase, Trip } from '../../src/supabase';
@@ -113,8 +113,8 @@ export default function MapHome() {
       const i = incidents.find((x) => `inc:${x.id}` === id);
       if (!i) return;
       const c = ALL_CATEGORIES.find((x) => x.id === i.category);
-      const when = new Date(i.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-      setSelected({ title: c?.label ?? 'Signalement', subtitle: `Signalé le ${when}${i.description ? ` · ${i.description}` : ''}`, point: i, color: colors.accent, icon: c?.icon ?? 'warning' });
+      const when = new Date(i.created_at).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long' });
+      setSelected({ title: c ? t(c.label) : t('Signalement'), subtitle: `${t('Signalé le {date}', { date: when })}${i.description ? ` · ${i.description}` : ''}`, point: i, color: colors.accent, icon: c?.icon ?? 'warning' });
     }
   };
 
@@ -137,13 +137,13 @@ export default function MapHome() {
       <View style={[styles.top, { top: insets.top + 8 }]}>
         <View style={styles.card}>
           <View style={styles.cardHead}>
-            <Text style={styles.headline} numberOfLines={2}>Se déplacer sereinement, partout dans le monde</Text>
-            <Pressable onPress={() => { tap(); router.push('/compte'); }} style={styles.avatar} accessibilityLabel="Mon compte">
+            <Text style={styles.headline} numberOfLines={2}>{t('Se déplacer sereinement, partout dans le monde')}</Text>
+            <Pressable onPress={() => { tap(); router.push('/compte'); }} style={styles.avatar} accessibilityLabel={t('Mon compte')}>
               <Text style={styles.avatarText}>{(name || '·').charAt(0).toUpperCase()}</Text>
             </Pressable>
           </View>
-          <Pressable onPress={() => { tap(); router.push('/pays'); }} style={styles.urgences} accessibilityLabel="Numéros d’urgence du pays">
-            <Text style={styles.urgLabel}>{country.flag}  Urgences {country.code === '--' ? '' : country.name}</Text>
+          <Pressable onPress={() => { tap(); router.push('/pays'); }} style={styles.urgences} accessibilityLabel={t('Numéros d’urgence du pays')}>
+            <Text style={styles.urgLabel}>{country.flag}  {t('Urgences')} {country.code === '--' ? '' : country.name}</Text>
             <Text style={styles.urgNums}>{shortList(country).join(' · ')}</Text>
             <Icon name="chevron" size={12} color={colors.textFaint} />
           </Pressable>
@@ -152,7 +152,7 @@ export default function MapHome() {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Quartier, adresse, ville ou pays"
+              placeholder={t('Quartier, adresse, ville ou pays')}
               placeholderTextColor={colors.textFaint}
               style={styles.searchInput}
               returnKeyType="search"
@@ -178,11 +178,11 @@ export default function MapHome() {
         {results.length === 0 && (
           <View style={styles.layers}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flex: 1 }}>
-              <LayerChip label="Tout" on={layer === 'tout'} onPress={() => setLayer('tout')} />
-              <LayerChip label="Lieux sûrs" dot={colors.success} on={layer === 'surs'} onPress={() => setLayer('surs')} />
-              <LayerChip label="Signalements" dot={colors.accent} on={layer === 'signalements'} onPress={() => setLayer('signalements')} />
+              <LayerChip label={t('Tout')} on={layer === 'tout'} onPress={() => setLayer('tout')} />
+              <LayerChip label={t('Lieux sûrs')} dot={colors.success} on={layer === 'surs'} onPress={() => setLayer('surs')} />
+              <LayerChip label={t('Signalements')} dot={colors.accent} on={layer === 'signalements'} onPress={() => setLayer('signalements')} />
             </ScrollView>
-            <Pressable onPress={() => { tap(); setShowFilters(!showFilters); }} style={[styles.round, showFilters && { backgroundColor: colors.primary }]} accessibilityLabel="Choisir les lieux affichés">
+            <Pressable onPress={() => { tap(); setShowFilters(!showFilters); }} style={[styles.round, showFilters && { backgroundColor: colors.primary }]} accessibilityLabel={t('Choisir les lieux affichés')}>
               <Icon name="sliders" size={18} color={showFilters ? '#fff' : colors.text} />
             </Pressable>
           </View>
@@ -194,7 +194,7 @@ export default function MapHome() {
               return (
                 <Pressable key={k.id} onPress={() => { tap(); setKinds(on ? kinds.filter((x) => x !== k.id) : [...kinds, k.id]); }} style={styles.filterRow}>
                   <View style={[styles.filterDot, { backgroundColor: on ? k.color : colors.separator }]}><Icon name={k.icon} size={14} color="#fff" /></View>
-                  <Text style={[type.body, { flex: 1 }]}>{k.label}</Text>
+                  <Text style={[type.body, { flex: 1 }]}>{t(k.label)}</Text>
                   <Icon name={on ? 'check' : 'plus'} size={18} color={on ? colors.primary : colors.textFaint} />
                 </Pressable>
               );
@@ -203,7 +203,7 @@ export default function MapHome() {
         )}
       </View>
 
-      <Pressable onPress={() => { tap(); locate(); }} style={[styles.round, styles.locate]} accessibilityLabel="Revenir à ma position">
+      <Pressable onPress={() => { tap(); locate(); }} style={[styles.round, styles.locate]} accessibilityLabel={t('Revenir à ma position')}>
         <Icon name="locate" size={20} color={colors.primary} />
       </Pressable>
 
@@ -216,22 +216,22 @@ export default function MapHome() {
               <Text style={type.heading} numberOfLines={1}>{selected.title}</Text>
               <Text style={type.caption} numberOfLines={2}>{selected.subtitle}</Text>
             </View>
-            <Pressable onPress={() => setSelected(null)} hitSlop={12} accessibilityLabel="Fermer"><Icon name="close" size={16} color={colors.textMuted} /></Pressable>
+            <Pressable onPress={() => setSelected(null)} hitSlop={12} accessibilityLabel={t('Fermer')}><Icon name="close" size={16} color={colors.textMuted} /></Pressable>
           </View>
-          <Button title="Y aller à pied" icon="walk" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${selected.point.lat},${selected.point.lng}&travelmode=walking`)} />
+          <Button title={t('Y aller à pied')} icon="walk" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${selected.point.lat},${selected.point.lng}&travelmode=walking`)} />
         </View>
       ) : (
         <View style={styles.bottom}>
           <Pressable onPress={() => { tap(); router.navigate('/trajet'); }} style={styles.share} accessibilityRole="button">
             <View style={styles.shareIcon}><Icon name={trip ? 'navigate' : 'walk'} size={20} color="#fff" /></View>
             <View style={{ flexShrink: 1 }}>
-              <Text style={styles.shareTitle}>{trip ? 'Trajet en cours' : 'Partager mon trajet'}</Text>
-              <Text style={styles.shareSub} numberOfLines={1}>{trip ? `${trip.contact_name || 'Vos proches'} vous suit` : 'Suivi privé par vos proches'}</Text>
+              <Text style={styles.shareTitle}>{trip ? t('Trajet en cours') : t('Partager mon trajet')}</Text>
+              <Text style={styles.shareSub} numberOfLines={1}>{trip ? t('{nom} vous suit', { nom: trip.contact_name || t('Vos proches') }) : t('Suivi privé par vos proches')}</Text>
             </View>
             {trip && <View style={styles.liveDot} />}
           </Pressable>
-          <Pressable onPress={() => { tap(); sos(); }} style={styles.sos} accessibilityRole="button" accessibilityLabel="SOS, appeler les secours">
-            <Text style={styles.sosText}>SOS</Text>
+          <Pressable onPress={() => { tap(); sos(); }} style={styles.sos} accessibilityRole="button" accessibilityLabel={t('SOS, appeler les secours')}>
+            <Text style={styles.sosText}>{t('SOS')}</Text>
           </Pressable>
         </View>
       )}

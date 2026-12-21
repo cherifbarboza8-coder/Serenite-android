@@ -1,13 +1,15 @@
 import { useState } from 'react';
+import { Lang, setLang, t, useLang } from '../src/i18n';
 import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PRIVACY_URL } from '../src/config';
 import { useSession } from '../src/session';
 import { supabase } from '../src/supabase';
 import { colors, font, type } from '../src/theme';
 import { endTrip } from '../src/tracking';
-import { Button, Field, Group, Row } from '../src/ui/kit';
+import { Button, Field, Group, Row, Segmented } from '../src/ui/kit';
 
 export default function Account() {
+  const lang = useLang();
   const { session, name, setName } = useSession();
   const [draft, setDraft] = useState(name);
   const [saving, setSaving] = useState(false);
@@ -16,26 +18,26 @@ export default function Account() {
     setSaving(true);
     const { error } = await supabase.from('profiles').update({ display_name: draft.trim() }).eq('id', session?.user.id ?? '');
     setSaving(false);
-    if (error) return Alert.alert('Enregistrement impossible', error.message);
+    if (error) return Alert.alert(t('Enregistrement impossible'), error.message);
     setName(draft.trim());
   };
 
   const logout = () =>
-    Alert.alert('Se déconnecter ?', undefined, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Se déconnecter', onPress: async () => { await endTrip('stopped').catch(() => {}); await supabase.auth.signOut(); } },
+    Alert.alert(t('Se déconnecter ?'), undefined, [
+      { text: t('Annuler'), style: 'cancel' },
+      { text: t('Se déconnecter'), onPress: async () => { await endTrip('stopped').catch(() => {}); await supabase.auth.signOut(); } },
     ]);
 
   const remove = () =>
-    Alert.alert('Supprimer votre compte ?', 'Vos trajets et positions seront définitivement effacés.', [
-      { text: 'Annuler', style: 'cancel' },
+    Alert.alert(t('Supprimer votre compte ?'), t('Vos trajets et positions seront définitivement effacés.'), [
+      { text: t('Annuler'), style: 'cancel' },
       {
-        text: 'Supprimer',
+        text: t('Supprimer'),
         style: 'destructive',
         onPress: async () => {
           await endTrip('stopped').catch(() => {});
           const { error } = await supabase.rpc('delete_my_account');
-          if (error) return Alert.alert('Suppression impossible', error.message);
+          if (error) return Alert.alert(t('Suppression impossible'), error.message);
           await supabase.auth.signOut();
         },
       },
@@ -48,18 +50,22 @@ export default function Account() {
         <Text style={type.caption}>{session?.user.email}</Text>
       </View>
       <View style={{ gap: 10 }}>
-        <Text style={styles.label}>Prénom vu par vos proches</Text>
+        <Text style={styles.label}>{t('Prénom vu par vos proches')}</Text>
         <Field icon="person" value={draft} onChangeText={setDraft} maxLength={60} />
-        {draft.trim() !== name && <Button title="Enregistrer" onPress={save} loading={saving} />}
+        {draft.trim() !== name && <Button title={t('Enregistrer')} onPress={save} loading={saving} />}
+      </View>
+      <View style={{ gap: 10 }}>
+        <Text style={styles.label}>{t('Langue')}</Text>
+        <Segmented<Lang> options={[{ id: 'fr', label: 'Français', icon: 'globe' }, { id: 'en', label: 'English', icon: 'globe' }]} value={lang} onChange={(l) => setLang(l)} />
       </View>
       <Group>
-        <Row icon="lock" title="Confidentialité" onPress={() => Linking.openURL(PRIVACY_URL)} />
-        <Row icon="logout" title="Se déconnecter" onPress={logout} />
+        <Row icon="lock" title={t('Confidentialité')} onPress={() => Linking.openURL(PRIVACY_URL)} />
+        <Row icon="logout" title={t('Se déconnecter')} onPress={logout} />
       </Group>
       <Group>
-        <Row icon="trash" iconBg={colors.dangerSoft} iconColor={colors.danger} title="Supprimer mon compte" destructive onPress={remove} />
+        <Row icon="trash" iconBg={colors.dangerSoft} iconColor={colors.danger} title={t('Supprimer mon compte')} destructive onPress={remove} />
       </Group>
-      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 5.2</Text>
+      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 5.3</Text>
     </ScrollView>
   );
 }

@@ -1,5 +1,6 @@
 // Version web : barre d'onglets en bas, comme dans l'appli.
 import { Tabs } from 'expo-router';
+import { t } from '../../src/i18n';
 import Icon, { IconName } from '../../src/ui/Icon';
 import { colors, font } from '../../src/theme';
 
@@ -23,11 +24,11 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
-      {TABS.map((t) => (
+      {TABS.map((tab) => (
         <Tabs.Screen
-          key={t.name}
-          name={t.name}
-          options={{ title: t.title, tabBarIcon: ({ color }) => <Icon name={t.icon} size={24} color={color} /> }}
+          key={tab.name}
+          name={tab.name}
+          options={{ title: t(tab.title), tabBarIcon: ({ color }) => <Icon name={tab.icon} size={24} color={color} /> }}
         />
       ))}
     </Tabs>

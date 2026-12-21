@@ -1,3 +1,4 @@
+import { t } from './i18n';
 // Suivi GPS d'un trajet partagé, y compris écran verrouillé.
 // Ce fichier est importé dès le démarrage (index.ts) : la tâche doit être définie
 // avant que le système ne réveille l'appli en arrière-plan.
@@ -126,7 +127,7 @@ export async function startTrip(input: StartTripInput): Promise<Trip> {
     })
     .select()
     .single();
-  if (error || !data) throw new Error(error?.message ?? 'Impossible de créer le trajet');
+  if (error || !data) throw new Error(error?.message ?? t('Impossible de créer le trajet'));
   const trip = data as Trip;
   await AsyncStorage.setItem(
     ACTIVE_KEY,
@@ -157,8 +158,8 @@ export async function startTrip(input: StartTripInput): Promise<Trip> {
     pausesUpdatesAutomatically: false,
     activityType: Location.ActivityType.Fitness,
     foregroundService: {
-      notificationTitle: 'Trajet partagé en cours',
-      notificationBody: 'Sérénité partage votre position avec votre proche.',
+      notificationTitle: t('Trajet partagé en cours'),
+      notificationBody: t('Sérénité partage votre position avec votre proche.'),
       notificationColor: '#1B6C8C',
       killServiceOnDestroy: false,
     },
@@ -200,8 +201,8 @@ export async function getActiveTrip(): Promise<Trip | null> {
       distanceInterval: 25,
       showsBackgroundLocationIndicator: true,
       foregroundService: {
-        notificationTitle: 'Trajet partagé en cours',
-        notificationBody: 'Sérénité partage votre position avec votre proche.',
+        notificationTitle: t('Trajet partagé en cours'),
+        notificationBody: t('Sérénité partage votre position avec votre proche.'),
         notificationColor: '#1B6C8C',
       },
     }).catch(() => {});
@@ -219,8 +220,8 @@ export async function startAlertTracking() {
     distanceInterval: 10,
     showsBackgroundLocationIndicator: true,
     foregroundService: {
-      notificationTitle: 'Alerte envoyée aux agents',
-      notificationBody: 'Sérénité partage votre position avec les agents vérifiés.',
+      notificationTitle: t('Alerte envoyée aux agents'),
+      notificationBody: t('Sérénité partage votre position avec les agents vérifiés.'),
       notificationColor: '#C62828',
     },
   }).catch(() => {});
