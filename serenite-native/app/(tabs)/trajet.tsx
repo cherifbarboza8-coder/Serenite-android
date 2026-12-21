@@ -114,7 +114,7 @@ function NewTrip({ onStarted }: { onStarted: (t: Trip) => void }) {
       const phones = selected.map((c) => c.phone).filter(Boolean) as string[];
       if (phones.length && (await SMS.isAvailableAsync())) await SMS.sendSMSAsync(phones, shareText(started));
       else await Share.share({ message: shareText(started) });
-      if (!perm.background)
+      if (Platform.OS === 'ios' && !perm.background) // Android : le service avec notification suffit
         Alert.alert(t('Suivi écran verrouillé'), t('Pour être suivi·e téléphone en poche, choisis « Toujours autoriser » pour la localisation de Sérénité.'), [
           { text: t('Plus tard') },
           { text: t('Réglages'), onPress: () => Linking.openSettings() },

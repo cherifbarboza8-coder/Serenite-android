@@ -56,10 +56,11 @@ jobs:
           V=$(node -p "require('./app.json').expo.version")
           TAG="v$V-pilote"
           cp android/app/build/outputs/apk/release/app-release.apk "Serenite-$V-pilote.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "Serenite-$V-playstore.aab"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" "Serenite-$V-pilote.apk" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release upload "$TAG" "Serenite-$V-pilote.apk" "Serenite-$V-playstore.aab" --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$TAG" "Serenite-$V-pilote.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            gh release create "$TAG" "Serenite-$V-pilote.apk" "Serenite-$V-playstore.aab" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
               --title "Sérénité $V (pilote)" --notes "APK Android de test. Télécharger, ouvrir, autoriser l'installation."
           fi
 
