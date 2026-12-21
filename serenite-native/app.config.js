@@ -6,7 +6,7 @@ module.exports = ({ config }) => {
   const key = process.env.GOOGLE_MAPS_ANDROID_KEY || ANDROID_MAPS_KEY;
   return {
     ...config,
-    plugins: [...(config.plugins || []), ['react-native-maps', key ? { androidGoogleMapsApiKey: key } : {}]],
+    plugins: [...(config.plugins || []), ['react-native-maps', key ? { androidGoogleMapsApiKey: key } : {}], './plugins/withKeepRules'],
     extra: { ...(config.extra || {}), googleMapsAndroid: Boolean(key) },
   };
 };

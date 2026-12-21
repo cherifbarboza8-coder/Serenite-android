@@ -11,7 +11,7 @@ defaults:
 jobs:
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: write
     steps:
@@ -49,6 +49,27 @@ jobs:
             serenite-native/android/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
+      - name: Activer KVM (émulateur)
+        working-directory: .
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Test de démarrage sur émulateur (bloque la publication si l'appli plante)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          working-directory: serenite-native
+          script: |
+            adb install -r android/app/build/outputs/apk/release/app-release.apk
+            adb logcat -c
+            adb shell monkey -p app.serenite.france -c android.intent.category.LAUNCHER 1
+            sleep 25
+            adb logcat -d > logcat.txt || true
+            if grep -q "Process: app.serenite.france" logcat.txt; then grep -A40 "FATAL EXCEPTION" logcat.txt | head -80; exit 1; fi
+            adb shell pidof app.serenite.france && echo "Sérénité tourne : OK"
       - name: Publier l'APK de test (version GitHub)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
