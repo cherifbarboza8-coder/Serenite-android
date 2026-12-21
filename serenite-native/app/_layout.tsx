@@ -13,7 +13,7 @@ import { colors, fonts } from '../src/theme';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
-  const [loaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Figtree_400Regular,
     Figtree_500Medium,
     Figtree_600SemiBold,
@@ -25,7 +25,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SessionProvider>
         <StatusBar style="dark" />
-        <WebFrame>{loaded ? <Navigator /> : null}</WebFrame>
+        <WebFrame>{fontsLoaded || fontError ? <Navigator /> : null}</WebFrame>
       </SessionProvider>
     </SafeAreaProvider>
   );
