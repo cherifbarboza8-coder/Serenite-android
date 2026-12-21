@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { StyleProp, View, ViewStyle } from 'react-native';
 import { colors } from '../theme';
 
-export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/positron';
+export const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 
 export type MapPoint = { id: string; lat: number; lng: number; render: () => ReactElement };
 

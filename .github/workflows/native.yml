@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx expo prebuild --platform android --no-install
+        env:
+          GOOGLE_MAPS_ANDROID_KEY: ${{ secrets.GOOGLE_MAPS_ANDROID_KEY }}
       - name: Compiler et signer (clé Sérénité existante)
         working-directory: serenite-native/android
         env:
