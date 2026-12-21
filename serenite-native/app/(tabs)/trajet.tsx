@@ -3,7 +3,8 @@ import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import * as SMS from 'expo-sms';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { useAppWidth } from '../../src/ui/useAppWidth';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleCheckin } from '../../src/checkin';
 import { distanceM, formatDistance, LatLng, Place, searchPlaces } from '../../src/geo';
@@ -282,7 +283,7 @@ function AddContact({ visible, onClose, onAdd }: { visible: boolean; onClose: ()
 /* ---------- Trajet en cours ---------- */
 
 function ActiveTrip({ trip, onEnded }: { trip: Trip; onEnded: () => void }) {
-  const { width } = useWindowDimensions();
+  const width = useAppWidth();
   const [t, setT] = useState(trip);
   const [path, setPath] = useState<[number, number][]>([]);
 
@@ -349,7 +350,7 @@ function ActiveTrip({ trip, onEnded }: { trip: Trip; onEnded: () => void }) {
 /* ---------- Fiche & séjour ---------- */
 
 function Stay() {
-  const { width } = useWindowDimensions();
+  const width = useAppWidth();
   const { name } = useSession();
   const [s, setS] = useState<StaySheet>(emptyStay);
   useEffect(() => { loadStay().then(setS); }, []);

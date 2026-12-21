@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { useAppWidth } from '../../src/ui/useAppWidth';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CARS, createInvite, Group, listGroups, membership, redeem, timeLabel } from '../../src/ensemble';
 import { colors, fonts, radius, shadow, type } from '../../src/theme';
@@ -44,7 +45,7 @@ export default function EnsembleTab() {
 
 /* Entrée par parrainage uniquement. */
 function Join({ onJoined }: { onJoined: () => void }) {
-  const { width } = useWindowDimensions();
+  const width = useAppWidth();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async () => {
