@@ -1,11 +1,12 @@
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shortList, useCountry } from '../../src/emergency';
 import { distanceM, fetchPois, formatDistance, LatLng, Place, Poi, POI_LABELS, PoiKind, searchPlaces } from '../../src/geo';
 import { getLang, t } from '../../src/i18n';
+import { openLocationSettings, useMyLocation } from '../../src/location';
 import { useSession } from '../../src/session';
 import { ALL_CATEGORIES } from '../../src/shared';
 import { Incident, supabase, Trip } from '../../src/supabase';
@@ -57,18 +58,28 @@ export default function MapHome() {
     setIncidents((data as Incident[]) ?? []);
   }, []);
 
-  const locate = useCallback(async () => {
-    const perm = await Location.requestForegroundPermissionsAsync();
-    if (perm.status !== 'granted') return;
-    const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-    const p = { lat: l.coords.latitude, lng: l.coords.longitude };
+  // Position en direct (GPS) ; la carte se centre au premier point, puis sur demande.
+  const { pos: myPos, status: locStatus, retry: retryLoc } = useMyLocation();
+  const firstFix = useRef(true);
+  useEffect(() => {
+    if (!myPos) return;
+    const p = { lat: myPos.lat, lng: myPos.lng };
     setMe(p);
+    if (firstFix.current) {
+      firstFix.current = false;
+      setCenter(p);
+      setCamKey((k) => k + 1);
+      loadAround(p);
+    }
+  }, [myPos, loadAround]);
+  const locate = useCallback(() => {
+    if (locStatus === 'denied') return openLocationSettings();
+    if (!myPos) return retryLoc();
+    const p = { lat: myPos.lat, lng: myPos.lng };
     setCenter(p);
     setCamKey((k) => k + 1);
     loadAround(p);
-  }, [loadAround]);
-
-  useEffect(() => { locate().catch(() => {}); }, [locate]);
+  }, [locStatus, myPos, retryLoc, loadAround]);
   useFocusEffect(useCallback(() => { getActiveTrip().then(setTrip).catch(() => {}); }, []));
   useEffect(() => onTripStatusChange(() => getActiveTrip().then(setTrip)), []);
 
@@ -203,6 +214,14 @@ export default function MapHome() {
         )}
       </View>
 
+      {(locStatus === 'denied' || locStatus === 'off' || locStatus === 'error') && (
+        <Pressable onPress={() => { tap(); locStatus === 'denied' ? openLocationSettings() : retryLoc(); }} style={styles.locBanner} accessibilityRole="button">
+          <Icon name="locate" size={18} color="#fff" />
+          <Text style={styles.locBannerText}>
+            {locStatus === 'denied' ? t('Localisation refusée · Autoriser') : locStatus === 'off' ? t('GPS désactivé · Activer') : t('Position introuvable · Réessayer')}
+          </Text>
+        </Pressable>
+      )}
       <Pressable onPress={() => { tap(); locate(); }} style={[styles.round, styles.locate]} accessibilityLabel={t('Revenir à ma position')}>
         <Icon name="locate" size={20} color={colors.primary} />
       </Pressable>
@@ -258,6 +277,8 @@ function Marker({ color, icon, small }: { color: string; icon: IconName; small?:
 }
 
 const styles = StyleSheet.create({
+  locBanner: { position: 'absolute', left: 16, right: 76, bottom: 168, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.danger, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  locBannerText: { ...font.semibold, color: '#fff', fontSize: 15, flex: 1 },
   top: { position: 'absolute', left: 12, right: 12, gap: 10 },
   card: { backgroundColor: colors.surface, borderRadius: radius.l, padding: 16, gap: 12, ...shadow },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },

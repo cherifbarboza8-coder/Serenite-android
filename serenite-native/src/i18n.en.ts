@@ -348,4 +348,9 @@ export const EN: Record<string, string> = {
   'Sérénité': 'Sérénité',
   'Transport': 'Getting there',
   'Impossible de charger les lieux. Vérifie ta connexion.': 'Couldn’t load places. Check your connection.',
+  'Localisation refusée · Autoriser': 'Location denied · Allow',
+  'GPS désactivé · Activer': 'GPS is off · Turn on',
+  'Position introuvable · Réessayer': 'Location not found · Retry',
+  'Localisation bloquée': 'Location blocked',
+  'Autorisez la position pour sereniteapp.com : touchez le cadenas à côté de l’adresse, puis « Position » → Autoriser. Rechargez ensuite la page.': 'Allow location for sereniteapp.com: tap the padlock next to the address, then “Location” → Allow. Then reload the page.',
 };
