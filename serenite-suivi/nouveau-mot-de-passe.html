@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sérénité · Nouveau mot de passe</title>
+<style>
+  :root { --sapin:#1E5B54; --fonce:#123E39; --bg:#F2F5F3; --txt:#15201E; --muted:#55645F; --sep:#E2E8E5; --rouge:#C62828; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--txt); line-height:1.5; }
+  main { max-width:440px; margin:0 auto; padding:48px 20px; }
+  .card { background:#fff; border-radius:24px; padding:28px 24px; }
+  .mark { width:56px; height:56px; border-radius:16px; background:var(--sapin); color:#fff; display:grid; place-items:center; font-size:28px; margin-bottom:16px; }
+  h1 { font-size:26px; letter-spacing:-.02em; margin:0 0 8px; color:var(--fonce); }
+  p { color:var(--muted); margin:0 0 18px; }
+  label { display:block; font-weight:600; font-size:14px; margin:14px 0 6px; }
+  input { width:100%; height:52px; border-radius:14px; border:1px solid var(--sep); padding:0 16px; font:inherit; font-size:17px; }
+  button, .btn { display:flex; align-items:center; justify-content:center; width:100%; height:52px; border:0; border-radius:999px; background:var(--sapin); color:#fff; font:inherit; font-weight:700; font-size:17px; margin-top:20px; text-decoration:none; cursor:pointer; }
+  button:disabled { opacity:.5; }
+  .err { color:var(--rouge); font-weight:600; min-height:1.4em; margin:12px 0 0; }
+  .ok { color:var(--sapin); }
+</style>
+</head>
+<body>
+<main>
+  <div class="card" id="box">
+    <div class="mark" aria-hidden="true">♥</div>
+    <h1>Nouveau mot de passe</h1>
+    <p id="intro">Choisissez un nouveau mot de passe pour votre compte Sérénité.</p>
+    <form id="form" hidden>
+      <label for="p1">Nouveau mot de passe</label>
+      <input id="p1" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="p2">Confirmer</label>
+      <input id="p2" type="password" autocomplete="new-password" minlength="8" required>
+      <button id="go" type="submit">Enregistrer</button>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+  </div>
+</main>
+<script src="/vendor/supabase-2.120.1.js"></script>
+<script src="/js/mot-de-passe.js" defer></script>
+</body>
+</html>

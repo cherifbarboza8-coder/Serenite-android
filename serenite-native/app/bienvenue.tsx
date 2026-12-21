@@ -25,7 +25,7 @@ export default function Welcome() {
     setLoading(true);
     try {
       if (signup) {
-        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim() } } });
+        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim() }, emailRedirectTo: 'https://sereniteapp.com/compte-confirme' } });
         if (error) throw error;
         if (!data.session) {
           Alert.alert(t('Confirmez votre e-mail'), t('Ouvrez le lien reçu par e-mail, puis connectez-vous.'));
@@ -45,7 +45,7 @@ export default function Welcome() {
 
   const reset = async () => {
     if (!email.includes('@')) return Alert.alert(t('Mot de passe oublié'), t('Saisissez d’abord votre e-mail.'));
-    await supabase.auth.resetPasswordForEmail(email.trim());
+    await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: 'https://sereniteapp.com/nouveau-mot-de-passe' });
     Alert.alert(t('E-mail envoyé'), t('Si un compte existe, un lien vous attend pour choisir un nouveau mot de passe.'));
   };
 

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /suivi
+Disallow: /agents
+Disallow: /admin
+Disallow: /nouveau-mot-de-passe
+Disallow: /compte-confirme

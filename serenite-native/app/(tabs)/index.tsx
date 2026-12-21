@@ -51,7 +51,7 @@ export default function MapHome() {
     const d = 0.04;
     const { data } = await supabase
       .from('incidents')
-      .select('*')
+      .select('id, category, reporter, description, lat, lng, line, station, created_at')
       .gte('lat', p.lat - d).lte('lat', p.lat + d)
       .gte('lng', p.lng - d * 1.5).lte('lng', p.lng + d * 1.5)
       .limit(150);
