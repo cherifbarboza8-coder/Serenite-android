@@ -23,6 +23,7 @@ export function useMyLocation() {
   const [pos, setPos] = useState<MyLocation | null>(null);
   const [status, setStatus] = useState<LocStatus>('pending');
   const sub = useRef<Location.LocationSubscription | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const start = useCallback(async () => {
     setStatus('pending');
@@ -38,24 +39,37 @@ export function useMyLocation() {
       }
 
       // Tout de suite : dernière position connue (si récente), pour ne pas attendre le GPS.
-      if (Platform.OS !== 'web') {
-        const last = await Location.getLastKnownPositionAsync({ maxAge: 5 * 60 * 1000, requiredAccuracy: 500 }).catch(() => null);
-        if (last) {
-          setPos({ lat: last.coords.latitude, lng: last.coords.longitude, accuracy: last.coords.accuracy ?? null });
-          setStatus('ok');
-        }
-      }
+      let got = false;
+      const take = (c: { latitude: number; longitude: number; accuracy?: number | null }) => {
+        got = true;
+        setPos({ lat: c.latitude, lng: c.longitude, accuracy: c.accuracy ?? null });
+        setStatus('ok');
+      };
+      const last = await Location.getLastKnownPositionAsync({ maxAge: 5 * 60 * 1000, requiredAccuracy: 500 }).catch(() => null);
+      if (last) take(last.coords);
 
-      // Puis suivi continu, précis.
+      // Suivi continu, précis.
       sub.current?.remove();
       sub.current = await Location.watchPositionAsync(
         { accuracy: Location.Accuracy.BestForNavigation, timeInterval: 2000, distanceInterval: 5 },
-        (l) => {
-          setPos({ lat: l.coords.latitude, lng: l.coords.longitude, accuracy: l.coords.accuracy ?? null });
-          setStatus('ok');
-        },
-        () => setStatus((s) => (s === 'ok' ? s : 'error'))
+        (l) => take(l.coords),
+        (reason) => {
+          if (got) return;
+          setStatus(/denied|permission/i.test(String(reason)) ? 'denied' : 'error');
+        }
       );
+
+      // En parallèle, une position rapide (réseau) : à l'intérieur, le GPS peut mettre longtemps.
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced })
+        .then((l) => { if (!got) take(l.coords); })
+        .catch((e) => {
+          if (got) return;
+          if (/denied|permission/i.test(String(e?.message ?? e))) setStatus('denied');
+        });
+
+      // Rien au bout de 25 s : on le dit, avec « Réessayer ».
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => { if (!got) setStatus('error'); }, 25000);
     } catch (e: any) {
       const m = String(e?.message ?? e);
       setStatus(/denied|permission/i.test(m) ? 'denied' : /unavailable|services|disabled/i.test(m) ? 'off' : 'error');
@@ -67,6 +81,7 @@ export function useMyLocation() {
     return () => {
       sub.current?.remove();
       sub.current = null;
+      if (timer.current) clearTimeout(timer.current);
     };
   }, [start]);
 

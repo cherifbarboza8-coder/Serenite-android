@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shortList, useCountry } from '../../src/emergency';
 import { distanceM, fetchPois, formatDistance, LatLng, Place, Poi, POI_LABELS, PoiKind, searchPlaces } from '../../src/geo';
@@ -74,7 +74,7 @@ export default function MapHome() {
   }, [myPos, loadAround]);
   const locate = useCallback(() => {
     if (locStatus === 'denied') return openLocationSettings();
-    if (!myPos) return retryLoc();
+    if (!myPos) return retryLoc(); // le bandeau « Recherche de votre position… » s'affiche
     const p = { lat: myPos.lat, lng: myPos.lng };
     setCenter(p);
     setCamKey((k) => k + 1);
@@ -214,6 +214,12 @@ export default function MapHome() {
         )}
       </View>
 
+      {locStatus === 'pending' && !myPos && (
+        <View style={[styles.locBanner, { backgroundColor: colors.primary }]} accessibilityLiveRegion="polite">
+          <ActivityIndicator color="#fff" size="small" />
+          <Text style={styles.locBannerText}>{t('Recherche de votre position…')}</Text>
+        </View>
+      )}
       {(locStatus === 'denied' || locStatus === 'off' || locStatus === 'error') && (
         <Pressable onPress={() => { tap(); locStatus === 'denied' ? openLocationSettings() : retryLoc(); }} style={styles.locBanner} accessibilityRole="button">
           <Icon name="locate" size={18} color="#fff" />
