@@ -4,7 +4,7 @@ import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mainNumber, useCountry } from '../../src/emergency';
 import { mapsLink } from '../../src/geo';
-import { colors, fonts, radius, shadow, type } from '../../src/theme';
+import { colors, font, radius, shadow, type } from '../../src/theme';
 import Icon, { IconName } from '../../src/ui/Icon';
 import { Group, Row, tap } from '../../src/ui/kit';
 
@@ -75,9 +75,9 @@ export default function Help() {
 const styles = StyleSheet.create({
   page: { paddingHorizontal: 20, paddingBottom: 40, gap: 22 },
   country: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  change: { fontFamily: fonts.semibold, fontSize: 15, color: colors.primary },
+  change: { ...font.semibold, fontSize: 15, color: colors.primary },
   sos: { flexDirection: 'row', alignItems: 'center', gap: 18, backgroundColor: colors.danger, borderRadius: radius.l, padding: 22, ...shadow },
   sosRing: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  sosNum: { fontFamily: fonts.displayBold, fontSize: 42, lineHeight: 48, color: '#fff' },
-  sosText: { fontFamily: fonts.semibold, fontSize: 16, color: 'rgba(255,255,255,0.92)' },
+  sosNum: { ...font.displayBold, fontSize: 42, lineHeight: 48, color: '#fff' },
+  sosText: { ...font.semibold, fontSize: 16, color: 'rgba(255,255,255,0.92)' },
 });

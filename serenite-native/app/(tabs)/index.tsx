@@ -8,7 +8,7 @@ import { distanceM, fetchPois, formatDistance, LatLng, Place, Poi, PoiKind, sear
 import { useSession } from '../../src/session';
 import { ALL_CATEGORIES } from '../../src/shared';
 import { Incident, supabase, Trip } from '../../src/supabase';
-import { colors, fonts, radius, shadow, type } from '../../src/theme';
+import { colors, font, radius, shadow, type } from '../../src/theme';
 import { getActiveTrip, onTripStatusChange } from '../../src/tracking';
 import Icon, { IconName } from '../../src/ui/Icon';
 import { Button, tap } from '../../src/ui/kit';
@@ -258,19 +258,19 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', left: 12, right: 12, gap: 10 },
   card: { backgroundColor: colors.surface, borderRadius: radius.l, padding: 16, gap: 12, ...shadow },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  headline: { flex: 1, fontFamily: fonts.display, fontSize: 19, lineHeight: 24, color: colors.text, letterSpacing: -0.2 },
+  headline: { flex: 1, ...font.display, fontSize: 19, lineHeight: 24, color: colors.text, letterSpacing: -0.2 },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: '#fff', fontFamily: fonts.bold, fontSize: 16 },
+  avatarText: { color: '#fff', ...font.bold, fontSize: 16 },
   urgences: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  urgLabel: { fontFamily: fonts.medium, fontSize: 15, color: colors.textMuted },
-  urgNums: { flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.danger },
+  urgLabel: { ...font.medium, fontSize: 15, color: colors.textMuted },
+  urgNums: { flex: 1, ...font.bold, fontSize: 15, color: colors.danger },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#EEF1EF', borderRadius: radius.pill, paddingHorizontal: 16, height: 50 },
-  searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 17, color: colors.text },
+  searchInput: { flex: 1, ...font.body, fontSize: 17, color: colors.text },
   result: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   layers: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 18, height: 44, ...shadow },
   chipDot: { width: 9, height: 9, borderRadius: 5 },
-  chipText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
+  chipText: { ...font.semibold, fontSize: 15, color: colors.text },
   round: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...shadow },
   locate: { position: 'absolute', right: 12, bottom: 110 },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
@@ -279,11 +279,11 @@ const styles = StyleSheet.create({
   bottom: { position: 'absolute', left: 12, right: 12, bottom: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   share: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.primary, borderRadius: radius.pill, paddingLeft: 8, paddingRight: 20, height: 68, ...shadow },
   shareIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
-  shareTitle: { fontFamily: fonts.bold, fontSize: 18, color: '#fff' },
-  shareSub: { fontFamily: fonts.body, fontSize: 14, color: 'rgba(255,255,255,0.85)' },
+  shareTitle: { ...font.bold, fontSize: 18, color: '#fff' },
+  shareSub: { ...font.body, fontSize: 14, color: 'rgba(255,255,255,0.85)' },
   liveDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#7BE0A6', marginLeft: 'auto' },
   sos: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', ...shadow, shadowColor: colors.danger, shadowOpacity: 0.4 },
-  sosText: { color: '#fff', fontFamily: fonts.bold, fontSize: 20, letterSpacing: 0.5 },
+  sosText: { color: '#fff', ...font.bold, fontSize: 20, letterSpacing: 0.5 },
   sheet: { position: 'absolute', left: 12, right: 12, bottom: 14, backgroundColor: colors.surface, borderRadius: radius.l, padding: 16, gap: 14, ...shadow },
   sheetIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
 });

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Alert, closeAlert, getAlert, ORG_LABELS, sendAlert } from '../src/alerts';
 import { mainNumber, useCountry } from '../src/emergency';
 import { useSession } from '../src/session';
-import { colors, fonts, radius } from '../src/theme';
+import { colors, font, radius } from '../src/theme';
 import { startAlertTracking, stopIfIdle } from '../src/tracking';
 import Icon from '../src/ui/Icon';
 import { tap } from '../src/ui/kit';
@@ -103,23 +103,23 @@ export default function SOS() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#7F1515', paddingHorizontal: 20, gap: 18 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontFamily: fonts.displayBold, fontSize: 34, color: '#fff' },
+  title: { ...font.displayBold, fontSize: 34, color: '#fff' },
   close: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
   call: { backgroundColor: '#fff', borderRadius: radius.l, paddingVertical: 28, alignItems: 'center', gap: 4 },
-  callNum: { fontFamily: fonts.displayBold, fontSize: 64, lineHeight: 70, color: colors.danger },
-  callLabel: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
+  callNum: { ...font.displayBold, fontSize: 64, lineHeight: 70, color: colors.danger },
+  callLabel: { ...font.semibold, fontSize: 16, color: colors.text },
   agents: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#FFE8D9', borderRadius: radius.l, padding: 20, minHeight: 90 },
-  agentsTitle: { fontFamily: fonts.bold, fontSize: 18, color: colors.primaryDark },
-  agentsSub: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted },
+  agentsTitle: { ...font.bold, fontSize: 18, color: colors.primaryDark },
+  agentsSub: { ...font.body, fontSize: 14, color: colors.textMuted },
   status: { backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: radius.l, padding: 18, gap: 10 },
   statusHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dot: { width: 12, height: 12, borderRadius: 6 },
-  statusTitle: { fontFamily: fonts.bold, fontSize: 18, color: '#fff' },
-  statusText: { fontFamily: fonts.body, fontSize: 15, color: 'rgba(255,255,255,0.9)', lineHeight: 21 },
+  statusTitle: { ...font.bold, fontSize: 18, color: '#fff' },
+  statusText: { ...font.body, fontSize: 15, color: 'rgba(255,255,255,0.9)', lineHeight: 21 },
   stop: { alignSelf: 'flex-start', paddingVertical: 8 },
-  stopText: { fontFamily: fonts.semibold, fontSize: 15, color: '#fff', textDecorationLine: 'underline' },
+  stopText: { ...font.semibold, fontSize: 15, color: '#fff', textDecorationLine: 'underline' },
   more: { flexDirection: 'row', gap: 10, marginTop: 'auto' },
   small: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 52, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.15)' },
-  smallText: { fontFamily: fonts.semibold, fontSize: 15, color: '#fff' },
-  note: { fontFamily: fonts.body, fontSize: 13, color: 'rgba(255,255,255,0.75)', textAlign: 'center' },
+  smallText: { ...font.semibold, fontSize: 15, color: '#fff' },
+  note: { ...font.body, fontSize: 13, color: 'rgba(255,255,255,0.75)', textAlign: 'center' },
 });

@@ -11,10 +11,10 @@ import { distanceM, formatDistance, LatLng, Place, searchPlaces } from '../../sr
 import { useSession } from '../../src/session';
 import { Contact, emptyStay, loadContacts, loadStay, saveContacts, saveStay, shareText, StaySheet, stayText, Transport, TRANSPORTS } from '../../src/shared';
 import { supabase, Trip } from '../../src/supabase';
-import { colors, fonts, radius, shadow, type } from '../../src/theme';
+import { colors, font, radius, shadow, type } from '../../src/theme';
 import { endTrip, ensurePermissions, getActiveTrip, onTripStatusChange, startTrip } from '../../src/tracking';
 import Icon from '../../src/ui/Icon';
-import Illustration from '../../src/ui/Illustration';
+import SymbolHero from '../../src/ui/SymbolHero';
 import { Button, Card, Chip, Collapsible, Field, Pill, Segmented, tap } from '../../src/ui/kit';
 import NativeMap from '../../src/ui/NativeMap';
 
@@ -263,7 +263,7 @@ function AddContact({ visible, onClose, onAdd }: { visible: boolean; onClose: ()
         <View style={styles.modalHead}>
           <Pressable onPress={onClose} hitSlop={10}><Text style={styles.link}>Annuler</Text></Pressable>
           <Text style={type.heading}>Nouveau proche</Text>
-          <Pressable onPress={submit} hitSlop={10} disabled={!n.trim()}><Text style={[styles.link, { fontFamily: fonts.bold, opacity: n.trim() ? 1 : 0.4 }]}>Ajouter</Text></Pressable>
+          <Pressable onPress={submit} hitSlop={10} disabled={!n.trim()}><Text style={[styles.link, { ...font.bold, opacity: n.trim() ? 1 : 0.4 }]}>Ajouter</Text></Pressable>
         </View>
         <Field icon="person" placeholder="Prénom" value={n} onChangeText={setN} autoFocus maxLength={40} />
         <Field icon="phone" placeholder="Téléphone (pour l’envoi par SMS)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
@@ -359,11 +359,7 @@ function Stay() {
 
   return (
     <View style={{ gap: 16 }}>
-      <Illustration name="SHARE_LINK" width={width - 40} />
-      <View style={{ gap: 4 }}>
-        <Text style={type.section}>Ta fiche pour un voyage</Text>
-        <Text style={type.muted}>Où tu dors, quand tu pars, qui joindre sur place. Gardée sur ton téléphone, partagée seulement si tu le décides.</Text>
-      </View>
+      <SymbolHero icon="globe" tone="soft" align="left" title="Ta fiche pour un voyage" subtitle="Où tu dors, quand tu pars, qui joindre sur place. Gardée sur ton téléphone, partagée seulement si tu le décides." />
       <Field icon="globe" placeholder="Ville ou pays" value={s.ville} onChangeText={set('ville')} />
       <Field icon="home" placeholder="Hébergement (adresse)" value={s.hebergement} onChangeText={set('hebergement')} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -381,21 +377,21 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: 20, paddingBottom: 48, gap: 22 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: '#fff', fontFamily: fonts.bold, fontSize: 18 },
+  avatarText: { color: '#fff', ...font.bold, fontSize: 18 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   leg: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, minHeight: 64 },
   legSep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: 50 },
-  input: { flex: 1, fontFamily: fonts.body, fontSize: 17, color: colors.text, paddingVertical: 18 },
+  input: { flex: 1, ...font.body, fontSize: 17, color: colors.text, paddingVertical: 18 },
   result: { paddingHorizontal: 18, paddingLeft: 50, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
   person: { alignItems: 'center', gap: 8, width: 72 },
   bubble: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.separator, alignItems: 'center', justifyContent: 'center' },
-  bubbleText: { fontFamily: fonts.bold, fontSize: 22, color: colors.primary },
+  bubbleText: { ...font.bold, fontSize: 22, color: colors.primary },
   add: { borderStyle: 'dashed', backgroundColor: 'transparent' },
   tick: { position: 'absolute', right: -4, bottom: -4, backgroundColor: '#fff', borderRadius: 12, padding: 1 },
-  personName: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted },
+  personName: { ...font.medium, fontSize: 14, color: colors.textMuted },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   destPin: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff', ...shadow },
   modal: { flex: 1, backgroundColor: colors.bg, padding: 20, gap: 16 },
   modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 },
-  link: { fontFamily: fonts.medium, fontSize: 17, color: colors.primary },
+  link: { ...font.medium, fontSize: 17, color: colors.primary },
 });

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { fonts } from '../src/theme';
+import { font } from '../src/theme';
 import Icon from '../src/ui/Icon';
 
 const CALLER = 'Maman';
@@ -73,11 +73,11 @@ export default function FakeCall() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#101114', justifyContent: 'space-between' },
   avatar: { width: 104, height: 104, borderRadius: 52, backgroundColor: '#5A5D66', alignItems: 'center', justifyContent: 'center' },
-  initial: { fontSize: 46, color: '#fff', fontFamily: fonts.semibold },
-  caller: { fontSize: 36, color: '#fff', fontFamily: fonts.body, letterSpacing: -0.5 },
-  sub: { fontSize: 18, color: '#A1A1AA', fontFamily: fonts.body, textAlign: 'center' },
+  initial: { fontSize: 46, color: '#fff', ...font.semibold },
+  caller: { fontSize: 36, color: '#fff', ...font.body, letterSpacing: -0.5 },
+  sub: { fontSize: 18, color: '#A1A1AA', ...font.body, textAlign: 'center' },
   buttons: { flexDirection: 'row', justifyContent: 'space-evenly' },
   btnCol: { alignItems: 'center', gap: 10 },
   round: { width: 78, height: 78, borderRadius: 39, alignItems: 'center', justifyContent: 'center' },
-  btnLabel: { color: '#fff', fontFamily: fonts.medium, fontSize: 14 },
+  btnLabel: { color: '#fff', ...font.medium, fontSize: 14 },
 });

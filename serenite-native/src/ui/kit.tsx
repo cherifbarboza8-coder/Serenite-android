@@ -1,8 +1,11 @@
+import SegmentedControlBase from '@react-native-segmented-control/segmented-control';
 import * as Haptics from 'expo-haptics';
-import { ReactNode, useState } from 'react';
+import React, { ReactNode, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
-import { colors, fonts, radius, shadow, type } from '../theme';
+import { colors, font, radius, shadow, type } from '../theme';
 import Icon, { IconName } from './Icon';
+
+const SegmentedControl = SegmentedControlBase as unknown as React.ComponentType<any>;
 
 export function tap() {
   Haptics.selectionAsync().catch(() => {});
@@ -119,7 +122,7 @@ export function Pill({ label, tone = 'success' }: { label: string; tone?: 'succe
   return (
     <View style={[styles.pill, { backgroundColor: c[0] }]}>
       <View style={[styles.dot, { backgroundColor: c[1] }]} />
-      <Text style={[type.caption, { color: c[1], fontFamily: fonts.semibold }]}>{label}</Text>
+      <Text style={[type.caption, { color: c[1], ...font.semibold }]}>{label}</Text>
     </View>
   );
 }
@@ -129,7 +132,7 @@ const styles = StyleSheet.create({
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   card: { backgroundColor: colors.surface, borderRadius: radius.l, padding: 20, gap: 14, ...shadow },
   field: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: radius.m, paddingHorizontal: 16, minHeight: 56, borderWidth: 1, borderColor: colors.separator },
-  input: { flex: 1, fontFamily: fonts.body, fontSize: 17, color: colors.text, paddingVertical: 14 },
+  input: { flex: 1, ...font.body, fontSize: 17, color: colors.text, paddingVertical: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14, minHeight: 60 },
   rowIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   group: { backgroundColor: colors.surface, borderRadius: radius.m, overflow: 'hidden' },
@@ -185,6 +188,17 @@ export function Collapsible({ title, subtitle, children, initiallyOpen }: { titl
 
 /** Sélecteur à deux options, façon contrôle segmenté natif. */
 export function Segmented<T extends string>({ options, value, onChange }: { options: { id: T; label: string; icon: IconName }[]; value: T; onChange: (v: T) => void }) {
+  if (Platform.OS === 'ios') {
+    // Vrai contrôle segmenté d'iOS.
+    return (
+      <SegmentedControl
+        values={options.map((o) => o.label)}
+        selectedIndex={Math.max(0, options.findIndex((o) => o.id === value))}
+        onChange={(e: { nativeEvent: { selectedSegmentIndex: number } }) => { tap(); onChange(options[e.nativeEvent.selectedSegmentIndex].id); }}
+        style={{ height: 36 }}
+      />
+    );
+  }
   return (
     <View style={chip.seg}>
       {options.map((o) => {
@@ -203,13 +217,13 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 const chip = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 48, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.separator },
   on: { backgroundColor: colors.primary, borderColor: colors.primary },
-  text: { fontFamily: fonts.medium, fontSize: 16, color: colors.text },
+  text: { ...font.medium, fontSize: 16, color: colors.text },
   card: { width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, minHeight: 72, borderRadius: radius.m, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.separator },
-  cardText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, color: colors.text },
+  cardText: { flex: 1, ...font.medium, fontSize: 16, color: colors.text },
   collapse: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.separator },
   collapseHead: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, gap: 12 },
   seg: { flexDirection: 'row', backgroundColor: '#E8ECEA', borderRadius: radius.pill, padding: 4 },
   segItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, borderRadius: radius.pill },
   segOn: { backgroundColor: colors.surface, ...shadow },
-  segText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.textMuted },
+  segText: { ...font.semibold, fontSize: 15, color: colors.textMuted },
 });

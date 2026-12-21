@@ -3,7 +3,7 @@ import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native
 import { PRIVACY_URL } from '../src/config';
 import { useSession } from '../src/session';
 import { supabase } from '../src/supabase';
-import { colors, fonts, type } from '../src/theme';
+import { colors, font, type } from '../src/theme';
 import { endTrip } from '../src/tracking';
 import { Button, Field, Group, Row } from '../src/ui/kit';
 
@@ -59,7 +59,7 @@ export default function Account() {
       <Group>
         <Row icon="trash" iconBg={colors.dangerSoft} iconColor={colors.danger} title="Supprimer mon compte" destructive onPress={remove} />
       </Group>
-      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 5.1</Text>
+      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 5.2</Text>
     </ScrollView>
   );
 }
@@ -68,6 +68,6 @@ const styles = StyleSheet.create({
   page: { padding: 20, gap: 24, paddingBottom: 40 },
   head: { alignItems: 'center', gap: 10, paddingTop: 8 },
   avatar: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  initial: { color: '#fff', fontFamily: fonts.display, fontSize: 30 },
+  initial: { color: '#fff', ...font.display, fontSize: 30 },
   label: { ...type.caption, textTransform: 'uppercase', letterSpacing: 0.6, marginLeft: 4 },
 });

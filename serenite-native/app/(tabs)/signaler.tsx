@@ -8,7 +8,7 @@ import { shortList, useCountry } from '../../src/emergency';
 import { useSession } from '../../src/session';
 import { CATEGORIES, OTHER_CATEGORIES, REPORTERS } from '../../src/shared';
 import { supabase } from '../../src/supabase';
-import { colors, fonts, radius, type } from '../../src/theme';
+import { colors, font, radius, type } from '../../src/theme';
 import { Button, Chip, ChoiceCard, Collapsible, Field, tap } from '../../src/ui/kit';
 
 export default function Report() {
@@ -109,9 +109,9 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: 20, paddingBottom: 40, gap: 24 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: '#fff', fontFamily: fonts.bold, fontSize: 18 },
+  avatarText: { color: '#fff', ...font.bold, fontSize: 18 },
   danger: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.dangerSoft, borderRadius: radius.l, paddingHorizontal: 20, paddingVertical: 18, gap: 12 },
-  dangerLabel: { fontFamily: fonts.semibold, fontSize: 16, color: colors.danger },
-  dangerNums: { fontFamily: fonts.bold, fontSize: 17, color: colors.danger, flexShrink: 1, textAlign: 'right' },
+  dangerLabel: { ...font.semibold, fontSize: 16, color: colors.danger },
+  dangerNums: { ...font.bold, fontSize: 17, color: colors.danger, flexShrink: 1, textAlign: 'right' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
 });

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { COUNTRIES, FALLBACK, setCountry, useCountry } from '../src/emergency';
-import { colors, fonts, type } from '../src/theme';
+import { colors, font, type } from '../src/theme';
 import { Group, Row } from '../src/ui/kit';
 
 // Numéros du pays courant, puis choix d'un autre pays (voyage).
@@ -28,7 +28,7 @@ export default function CountrySheet() {
           <Text
             key={c.code}
             onPress={() => { setCountry(c.code); router.back(); }}
-            style={[styles.country, c.code === country.code && { color: colors.primary, fontFamily: fonts.semibold }]}
+            style={[styles.country, c.code === country.code && { color: colors.primary, ...font.semibold }]}
           >
             {c.flag}  {c.name}
           </Text>
@@ -42,5 +42,5 @@ const styles = StyleSheet.create({
   page: { padding: 20, gap: 18, paddingBottom: 40 },
   hint: { ...type.caption, marginLeft: 4 },
   list: { backgroundColor: colors.surface, borderRadius: 18, paddingVertical: 4 },
-  country: { fontFamily: fonts.body, fontSize: 17, color: colors.text, paddingHorizontal: 16, paddingVertical: 13 },
+  country: { ...font.body, fontSize: 17, color: colors.text, paddingHorizontal: 16, paddingVertical: 13 },
 });

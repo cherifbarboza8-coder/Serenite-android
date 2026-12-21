@@ -23,24 +23,36 @@ export const colors = {
   night: '#0F2B27',
 };
 
-export const fonts = {
-  display: 'Fraunces_600SemiBold',
-  displayBold: 'Fraunces_700Bold',
-  body: 'Figtree_400Regular',
-  medium: 'Figtree_500Medium',
-  semibold: 'Figtree_600SemiBold',
-  bold: 'Figtree_700Bold',
-};
+// Polices système : SF Pro sur iPhone, Roboto sur Android, police du système sur le web.
+const family = Platform.select({
+  ios: { regular: undefined, medium: undefined, semibold: undefined, bold: undefined },
+  android: { regular: 'sans-serif', medium: 'sans-serif-medium', semibold: 'sans-serif-medium', bold: 'sans-serif' },
+  default: {
+    regular: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    medium: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    semibold: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    bold: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  },
+}) as Record<'regular' | 'medium' | 'semibold' | 'bold', string | undefined>;
+
+export const font = {
+  display: { fontFamily: family.bold, fontWeight: '700' },
+  displayBold: { fontFamily: family.bold, fontWeight: '800' },
+  body: { fontFamily: family.regular, fontWeight: '400' },
+  medium: { fontFamily: family.medium, fontWeight: '500' },
+  semibold: { fontFamily: family.semibold, fontWeight: '600' },
+  bold: { fontFamily: family.bold, fontWeight: '700' },
+} as const;
 
 export const type = {
-  hero: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, letterSpacing: -0.6, color: colors.text },
-  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.4, color: colors.text },
-  section: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 24, letterSpacing: -0.2, color: colors.text },
-  heading: { fontFamily: fonts.semibold, fontSize: 17, lineHeight: 22, color: colors.text },
-  body: { fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.text },
-  muted: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: colors.textMuted },
-  caption: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 19, color: colors.textMuted },
-  button: { fontFamily: fonts.semibold, fontSize: 18, letterSpacing: -0.1 },
+  hero: { ...font.display, fontSize: 34, lineHeight: 41, letterSpacing: 0.37, color: colors.text },
+  title: { ...font.display, fontSize: 28, lineHeight: 34, letterSpacing: 0.36, color: colors.text },
+  section: { ...font.bold, fontSize: 18, lineHeight: 24, letterSpacing: -0.2, color: colors.text },
+  heading: { ...font.semibold, fontSize: 17, lineHeight: 22, color: colors.text },
+  body: { ...font.body, fontSize: 17, lineHeight: 24, color: colors.text },
+  muted: { ...font.body, fontSize: 16, lineHeight: 22, color: colors.textMuted },
+  caption: { ...font.medium, fontSize: 14, lineHeight: 19, color: colors.textMuted },
+  button: { ...font.semibold, fontSize: 18, letterSpacing: -0.1 },
 } as const;
 
 export const radius = { s: 12, m: 18, l: 26, pill: 999 };

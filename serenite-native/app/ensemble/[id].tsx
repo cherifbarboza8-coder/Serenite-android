@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CARS, getGroup, joinGroup, leaveGroup, Message, messages, people, Person, reportMember, send, timeLabel } from '../../src/ensemble';
-import { colors, fonts, radius, shadow, type } from '../../src/theme';
+import { colors, font, radius, shadow, type } from '../../src/theme';
 import Icon from '../../src/ui/Icon';
 import { Button, tap } from '../../src/ui/kit';
 
@@ -123,12 +123,12 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
   person: { alignItems: 'center', gap: 6, width: 64 },
   bubble: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontFamily: fonts.bold, fontSize: 20, color: colors.primary },
+  initial: { ...font.bold, fontSize: 20, color: colors.primary },
   msg: { maxWidth: '82%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, gap: 2 },
   mine: { alignSelf: 'flex-end', backgroundColor: colors.primary, borderBottomRightRadius: 6 },
   theirs: { alignSelf: 'flex-start', backgroundColor: colors.surface, borderBottomLeftRadius: 6 },
-  author: { fontFamily: fonts.semibold, fontSize: 13, color: colors.accent },
+  author: { ...font.semibold, fontSize: 13, color: colors.accent },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: 12, paddingTop: 10, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
-  input: { flex: 1, maxHeight: 120, minHeight: 44, borderRadius: 22, backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontFamily: fonts.body, fontSize: 16, color: colors.text },
+  input: { flex: 1, maxHeight: 120, minHeight: 44, borderRadius: 22, backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, ...font.body, fontSize: 16, color: colors.text },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
 });

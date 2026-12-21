@@ -1,5 +1,5 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { colors, fonts } from '../../src/theme';
+import { colors, font } from '../../src/theme';
 
 // Barre d'onglets native (UITabBar sur iPhone, Material 3 sur Android).
 export default function TabsLayout() {
@@ -7,7 +7,7 @@ export default function TabsLayout() {
     <NativeTabs
       tintColor={colors.primary}
       iconColor={{ default: colors.textMuted, selected: colors.primary }}
-      labelStyle={{ default: { fontFamily: fonts.medium, fontSize: 12, color: colors.textMuted }, selected: { fontFamily: fonts.semibold, fontSize: 12, color: colors.primary } }}
+      labelStyle={{ default: { ...font.medium, fontSize: 12, color: colors.textMuted }, selected: { ...font.semibold, fontSize: 12, color: colors.primary } }}
       indicatorColor={colors.primarySoft}
       backgroundColor={colors.surface}
     >

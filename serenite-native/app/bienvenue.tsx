@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { useAppWidth } from '../src/ui/useAppWidth';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../src/supabase';
 import { colors, type } from '../src/theme';
-import Illustration from '../src/ui/Illustration';
+import SymbolHero, { FeatureRow } from '../src/ui/SymbolHero';
 import { Button, Field, tap } from '../src/ui/kit';
 
 export default function Welcome() {
   const insets = useSafeAreaInsets();
-  const width = useAppWidth();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -53,11 +51,18 @@ export default function Welcome() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={[styles.page, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
-        <Illustration name="NIGHT_WALK" width={width - 40} />
-        <View style={{ gap: 8 }}>
-          <Text style={type.hero}>{signup ? 'Créez votre compte' : 'Rentrez l’esprit tranquille.'}</Text>
-          <Text style={type.muted}>{signup ? 'Votre prénom sera visible par les proches qui vous suivent.' : 'Partagez votre trajet avec un proche, en un geste.'}</Text>
-        </View>
+        <SymbolHero
+          icon="heart"
+          title={signup ? 'Créez votre compte' : 'Bienvenue dans Sérénité'}
+          subtitle={signup ? 'Votre prénom sera visible par les proches qui vous suivent.' : undefined}
+        />
+        {!signup && (
+          <View style={{ gap: 18, paddingHorizontal: 4 }}>
+            <FeatureRow icon="navigate" title="Trajet partagé" text="Un proche vous suit en direct, jusqu’à l’arrivée." />
+            <FeatureRow icon="megaphone" title="Signalements" text="Ce qui se passe dans les transports, près de vous." />
+            <FeatureRow icon="sos" title="Aide immédiate" text="Le bon numéro d’urgence, où que vous soyez." />
+          </View>
+        )}
         <View style={{ gap: 12 }}>
           {signup && <Field icon="person" placeholder="Prénom" value={name} onChangeText={setName} autoComplete="given-name" maxLength={60} />}
           <Field icon="message" placeholder="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />

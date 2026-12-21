@@ -4,9 +4,9 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share,
 import { useAppWidth } from '../../src/ui/useAppWidth';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CARS, createInvite, Group, listGroups, membership, redeem, timeLabel } from '../../src/ensemble';
-import { colors, fonts, radius, shadow, type } from '../../src/theme';
+import { colors, font, radius, shadow, type } from '../../src/theme';
 import Icon from '../../src/ui/Icon';
-import Illustration from '../../src/ui/Illustration';
+import SymbolHero from '../../src/ui/SymbolHero';
 import { Button, Collapsible, Field, Pill, tap } from '../../src/ui/kit';
 
 export default function EnsembleTab() {
@@ -62,9 +62,8 @@ function Join({ onJoined }: { onJoined: () => void }) {
   };
   return (
     <View style={{ gap: 20 }}>
-      <Illustration name="ENSEMBLE" width={width - 40} />
+      <SymbolHero icon="users" title="Rentrer à plusieurs, le soir" />
       <View style={{ gap: 10 }}>
-        <Text style={type.section}>Rentrer à plusieurs, le soir</Text>
         <Point icon="train" text="Une membre propose un départ : ligne, direction, heure et voiture." />
         <Point icon="users" text="Les autres la rejoignent sur le quai et montent dans la même voiture." />
         <Point icon="lock" text="Réservé aux femmes, sur parrainage. Jamais de position en direct, seulement la ligne et l’heure." />
@@ -150,5 +149,5 @@ const styles = StyleSheet.create({
   pointIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   card: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.surface, borderRadius: radius.l, padding: 16, ...shadow },
   lineBadge: { minWidth: 56, maxWidth: 84, height: 56, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  lineText: { color: '#fff', fontFamily: fonts.bold, fontSize: 15, textAlign: 'center' },
+  lineText: { color: '#fff', ...font.bold, fontSize: 15, textAlign: 'center' },
 });
