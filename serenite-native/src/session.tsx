@@ -10,6 +10,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [name, setName] = useState('');
 
   useEffect(() => {
+    // Test automatique sur émulateur uniquement : session fictive, sans aucun droit sur la base.
+    if (process.env.EXPO_PUBLIC_E2E === '1') {
+      setSession({ user: { id: '00000000-0000-0000-0000-000000000001', email: 'test@test', user_metadata: { display_name: 'Test' } } } as unknown as Session);
+      return;
+    }
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();

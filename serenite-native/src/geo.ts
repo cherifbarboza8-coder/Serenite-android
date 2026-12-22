@@ -1,3 +1,5 @@
+import * as Location from 'expo-location';
+import { useEffect, useRef, useState } from 'react';
 import { getLang, t } from './i18n';
 import { isOpenNow } from './hours';
 export type LatLng = { lat: number; lng: number };
@@ -17,24 +19,182 @@ export function formatDistance(m: number): string {
 
 export type Place = { label: string; detail: string; lat: number; lng: number };
 
-/** Recherche d'adresse (Photon / OpenStreetMap, sans clé). */
-export async function searchPlaces(query: string, near?: LatLng): Promise<Place[]> {
-  const q = query.trim();
-  if (q.length < 3) return [];
-  const params = new URLSearchParams({ q, lang: getLang(), limit: '6' });
+/* ---------- Recherche d'adresses : plusieurs sources, pour ne jamais dépendre d'une seule ---------- */
+
+async function getJson(url: string, ms = 6000): Promise<any> {
+  const ctl = new AbortController();
+  const id = setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: ctl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(id);
+  }
+}
+
+/** France métropolitaine (approximatif) : là où l'adresse officielle est la plus précise. */
+const inFrance = (p: LatLng) => p.lat > 41 && p.lat < 51.6 && p.lng > -5.6 && p.lng < 9.8;
+const first = (v: any): string | undefined => (Array.isArray(v) ? v[0] : v) || undefined;
+
+/** Service national français (IGN / Base Adresse Nationale) : numéros, rues, communes, lieux. */
+async function searchFrance(q: string, near?: LatLng): Promise<Place[]> {
+  const params = new URLSearchParams({ q, limit: '8', autocomplete: '1', index: 'address,poi' });
+  if (near && inFrance(near)) {
+    params.set('lat', String(near.lat));
+    params.set('lon', String(near.lng));
+  }
+  const json = await getJson(`https://data.geopf.fr/geocodage/search?${params.toString()}`);
+  return (json.features ?? []).map((f: any) => {
+    const p = f.properties ?? {};
+    const label = first(p.name) ?? first(p.toponym) ?? first(p.label) ?? t('Lieu');
+    const city = first(p.city);
+    const detail = [first(p.postcode), city !== label ? city : first(p.context)].filter(Boolean).join(' ');
+    return { label, detail: detail || 'France', lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] };
+  });
+}
+
+/** Photon (OpenStreetMap) : adresses et lieux du monde entier. */
+async function searchWorld(q: string, near?: LatLng): Promise<Place[]> {
+  const params = new URLSearchParams({ q, lang: getLang(), limit: '10' });
   if (near) {
     params.set('lat', String(near.lat));
     params.set('lon', String(near.lng));
   }
-  const res = await fetch(`https://photon.komoot.io/api/?${params.toString()}`);
-  if (!res.ok) return [];
-  const json = await res.json();
+  const json = await getJson(`https://photon.komoot.io/api/?${params.toString()}`);
   return (json.features ?? []).map((f: any) => {
     const p = f.properties ?? {};
-    const label = [p.name, p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street].filter(Boolean)[0] ?? t('Lieu');
-    const detail = [p.postcode, p.city ?? p.town ?? p.village, p.country].filter(Boolean).join(' ');
+    const street = p.street ? [p.housenumber, p.street].filter(Boolean).join(' ') : undefined;
+    const label = p.name ?? street ?? t('Lieu');
+    const city = p.city ?? p.town ?? p.village ?? p.county;
+    const detail = [p.name && street, [p.postcode, city !== label ? city : p.state].filter(Boolean).join(' '), p.country].filter(Boolean).join(', ');
     return { label, detail, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] };
   });
+}
+
+/** Villes du monde (Open-Meteo / GeoNames) : secours si Photon ne répond pas. */
+async function searchCities(q: string): Promise<Place[]> {
+  const params = new URLSearchParams({ name: q, count: '6', language: getLang(), format: 'json' });
+  const json = await getJson(`https://geocoding-api.open-meteo.com/v1/search?${params.toString()}`);
+  return (json.results ?? []).map((r: any) => ({ label: r.name, detail: [r.admin1, r.country].filter(Boolean).join(', '), lat: r.latitude, lng: r.longitude }));
+}
+
+/** Géocodeur du téléphone (Google ou Apple) : secours pour une adresse complète, partout. */
+async function searchDevice(q: string): Promise<Place[]> {
+  const list = await Location.geocodeAsync(q);
+  return Promise.all(
+    list.slice(0, 3).map(async (g) => {
+      const p = { lat: g.latitude, lng: g.longitude };
+      const a = await deviceAddress(p).catch(() => null);
+      return { label: a?.label ?? q, detail: a?.detail ?? formatCoords(p), ...p };
+    })
+  );
+}
+
+export const formatCoords = (p: LatLng) => `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
+
+/** « 47.9029, 1.9093 » saisi à la main. */
+export function parseCoords(q: string): LatLng | null {
+  const m = q.trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  if (!m || !q.includes('.')) return null;
+  const p = { lat: Number(m[1]), lng: Number(m[2]) };
+  return Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 ? p : null;
+}
+
+function merge(lists: Place[][]): Place[] {
+  const out: Place[] = [];
+  for (const p of lists.flat()) {
+    const same = out.some((o) => o.label.toLowerCase() === p.label.toLowerCase() && distanceM(o, p) < 1500);
+    if (!same) out.push(p);
+  }
+  return out.slice(0, 12);
+}
+
+/**
+ * Adresses, rues, villes et lieux. `onPartial` reçoit les résultats dès qu'une source répond.
+ * Lève une erreur seulement si aucune source n'a répondu.
+ */
+export async function searchPlaces(query: string, near?: LatLng, onPartial?: (r: Place[]) => void): Promise<Place[]> {
+  const q = query.trim();
+  if (q.length < 3) return [];
+  const coords = parseCoords(q);
+  if (coords) {
+    const a = await reverseAddress(coords);
+    return [{ ...a, ...coords }];
+  }
+  const slots: Place[][] = [[], []];
+  let answered = 0;
+  const france = !near || inFrance(near);
+  const run = async (slot: number, job: Promise<Place[]>) => {
+    slots[slot] = await job;
+    answered++;
+    const m = merge(slots);
+    if (m.length) onPartial?.(m);
+  };
+  await Promise.allSettled([
+    run(france ? 0 : 1, searchFrance(q, near).then((r) => (france ? r : r.slice(0, 3)))),
+    run(
+      france ? 1 : 0,
+      searchWorld(q, near).catch(async () => {
+        const [cities, device] = await Promise.allSettled([searchCities(q), searchDevice(q)]);
+        if (cities.status === 'rejected' && device.status === 'rejected') throw new Error('réseau');
+        return merge([device.status === 'fulfilled' ? device.value : [], cities.status === 'fulfilled' ? cities.value : []]);
+      })
+    ),
+  ]);
+  if (!answered) throw new Error('réseau');
+  return merge(slots);
+}
+
+async function deviceAddress(p: LatLng): Promise<{ label: string; detail: string } | null> {
+  const [a] = await Location.reverseGeocodeAsync({ latitude: p.lat, longitude: p.lng });
+  if (!a) return null;
+  const street = a.street ? [a.streetNumber, a.street].filter(Boolean).join(' ') : null;
+  const label = street ?? a.name ?? a.city;
+  return label ? { label, detail: [[a.postalCode, a.city].filter(Boolean).join(' '), a.country].filter(Boolean).join(', ') } : null;
+}
+
+/** Adresse d'un point. Ne lève jamais d'erreur : à défaut, les coordonnées GPS. */
+export async function reverseAddress(p: LatLng): Promise<{ label: string; detail: string }> {
+  try {
+    const a = await deviceAddress(p);
+    if (a) return a;
+  } catch {}
+  if (inFrance(p)) {
+    try {
+      const j = await getJson(`https://data.geopf.fr/geocodage/reverse?lon=${p.lng}&lat=${p.lat}&limit=1`);
+      const a = j.features?.[0]?.properties;
+      if (a?.name) return { label: a.name, detail: [a.postcode, a.city].filter(Boolean).join(' ') };
+    } catch {}
+  }
+  try {
+    const j = await getJson(`https://photon.komoot.io/reverse?lat=${p.lat}&lon=${p.lng}&lang=${getLang()}&limit=1`);
+    const a = j.features?.[0]?.properties;
+    const label = a?.street ? [a.housenumber, a.street].filter(Boolean).join(' ') : a?.name;
+    if (label) return { label, detail: [a.postcode, a.city ?? a.county, a.country].filter(Boolean).join(' ') };
+  } catch {}
+  return { label: t('Point sur la carte'), detail: formatCoords(p) };
+}
+
+export type SearchStatus = 'idle' | 'loading' | 'ok' | 'empty' | 'error';
+
+/** Recherche pendant la frappe : les résultats arrivent au fur et à mesure, avec un état toujours visible. */
+export function usePlaceSearch(query: string, near?: LatLng | null): { results: Place[]; status: SearchStatus } {
+  const [state, setState] = useState<{ results: Place[]; status: SearchStatus }>({ results: [], status: 'idle' });
+  const where = useRef(near);
+  where.current = near;
+  useEffect(() => {
+    if (query.trim().length < 3) return setState({ results: [], status: 'idle' });
+    let live = true;
+    setState((s) => ({ results: s.results, status: 'loading' }));
+    const id = setTimeout(() => {
+      searchPlaces(query, where.current ?? undefined, (r) => live && setState({ results: r, status: 'loading' }))
+        .then((r) => live && setState({ results: r, status: r.length ? 'ok' : 'empty' }))
+        .catch(() => live && setState({ results: [], status: 'error' }));
+    }, 250);
+    return () => { live = false; clearTimeout(id); };
+  }, [query]);
+  return state;
 }
 
 export type Poi = { id: string; kind: PoiKind; name: string; lat: number; lng: number; hours?: string; open?: boolean; phone?: string };

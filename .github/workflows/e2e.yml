@@ -1,0 +1,52 @@
+name: Parcours sur émulateur
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/e2e.yml', '.github/e2e/**']
+permissions: {contents: read}
+jobs:
+  parcours:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm, cache-dependency-path: serenite-native/package-lock.json}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 17}
+      - name: Compiler (session de test, processeur de l'émulateur seulement)
+        working-directory: serenite-native
+        env:
+          EXPO_PUBLIC_E2E: '1'
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          npm ci
+          npx expo prebuild --platform android --no-install
+          cd android && umask 077
+          printf '%s' "$KS" | base64 --decode > app/signing.keystore
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+          rm -f app/signing.keystore
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r serenite-native/android/app/build/outputs/apk/release/app-release.apk
+            python3 .github/e2e/parcours.py
+      - name: Garder les captures (branche e2e-captures)
+        if: always()
+        run: |
+          mkdir -p /tmp/c && cp captures/* /tmp/c/ && cd /tmp/c && git init -q -b e2e-captures
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -qm "Captures ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" e2e-captures

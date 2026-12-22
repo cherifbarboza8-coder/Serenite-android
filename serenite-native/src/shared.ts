@@ -4,9 +4,11 @@ import { FOLLOW_BASE_URL } from './config';
 import type { Trip } from './supabase';
 import type { IconName } from './ui/Icon';
 
-export function shareText(trip: Trip) {
+export function shareText(trip: Trip, from?: string) {
   const link = `${FOLLOW_BASE_URL}/${trip.share_token}`;
   const who = trip.traveler_name || t('Ton proche');
+  if (from && trip.destination_label)
+    return t('{nom} partage son trajet de {depart} vers {dest} avec toi sur Sérénité. Suis-le en direct, sans rien installer : {lien}', { nom: who, depart: from, dest: trip.destination_label.split(',')[0], lien: link });
   return trip.destination_label
     ? t('{nom} partage son trajet vers {dest} avec toi sur Sérénité. Suis-le en direct, sans rien installer : {lien}', { nom: who, dest: trip.destination_label.split(',')[0], lien: link })
     : t('{nom} partage son trajet avec toi sur Sérénité. Suis-le en direct, sans rien installer : {lien}', { nom: who, lien: link });

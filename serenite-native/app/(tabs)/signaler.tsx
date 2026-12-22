@@ -7,7 +7,9 @@ import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shortList, useCountry } from '../../src/emergency';
 import { useSession } from '../../src/session';
-import { searchPlaces, type Place } from '../../src/geo';
+import { usePlaceSearch, type Place } from '../../src/geo';
+import { openPicker } from '../../src/pick';
+import PlaceList from '../../src/ui/PlaceList';
 import { CATEGORIES, CHILD_CATEGORIES, OTHER_CATEGORIES, REPORTERS, URGENT_CATEGORIES } from '../../src/shared';
 import { supabase } from '../../src/supabase';
 import { colors, font, radius, type } from '../../src/theme';
@@ -24,7 +26,6 @@ export default function Report() {
   const [sending, setSending] = useState(false);
   const [where, setWhere] = useState<'ici' | 'lieu'>('ici');
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Place[]>([]);
   const [place, setPlace] = useState<Place | null>(null);
   const child = reporter === 'enfant';
   const main = child ? CHILD_CATEGORIES : CATEGORIES;
@@ -39,14 +40,7 @@ export default function Report() {
     setReporter(next);
   };
 
-  const search = async (q: string) => {
-    setQuery(q);
-    setPlace(null);
-    if (q.trim().length < 3) return setResults([]);
-    const last = await Location.getLastKnownPositionAsync().catch(() => null);
-    const r = await searchPlaces(q, last ? { lat: last.coords.latitude, lng: last.coords.longitude } : undefined).catch(() => []);
-    setResults(r);
-  };
+  const { results, status: searchStatus } = usePlaceSearch(place ? '' : query);
 
   const publish = async () => {
     if (!category) return;
@@ -81,7 +75,6 @@ export default function Report() {
       setDetails('');
       setPlace(null);
       setQuery('');
-      setResults([]);
       setWhere('ici');
       Alert.alert(t('Merci'), t('Ton signalement est en ligne, sans ton nom. Il aide les autres pendant 30 jours.'), [
         { text: t('Voir sur la carte'), onPress: () => router.navigate('/') },
@@ -161,16 +154,9 @@ export default function Report() {
           />
           {where === 'lieu' && (
             <View style={{ gap: 8 }}>
-              <Field icon="search" placeholder={t('Rue, gare, quartier, lieu…')} value={place ? place.label : query} onChangeText={search} autoCorrect={false} />
-              {!place && results.map((r, i) => (
-                <Pressable key={`${r.lat},${r.lng},${i}`} onPress={() => { tap(); setPlace(r); setResults([]); }} style={styles.result}>
-                  <Icon name="pin" size={18} color={colors.primary} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={type.heading} numberOfLines={1}>{r.label}</Text>
-                    {!!r.detail && <Text style={type.caption} numberOfLines={1}>{r.detail}</Text>}
-                  </View>
-                </Pressable>
-              ))}
+              <Field icon="search" placeholder={t('Rue, gare, quartier, lieu…')} value={place ? place.label : query} onChangeText={(q) => { setQuery(q); setPlace(null); }} autoCorrect={false} />
+              {!place && query.trim().length > 0 && <PlaceList query={query} results={results} status={searchStatus} onPick={setPlace} />}
+              <Button title={t('Choisir sur la carte')} icon="map" variant="tonal" onPress={() => openPicker({ title: t('Où ça s’est passé ?'), start: place, onPick: (p) => p && setPlace(p) })} />
             </View>
           )}
         </View>

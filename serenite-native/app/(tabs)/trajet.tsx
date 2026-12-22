@@ -1,14 +1,17 @@
 import * as Haptics from 'expo-haptics';
 import { t } from '../../src/i18n';
-import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import * as SMS from 'expo-sms';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useAppWidth } from '../../src/ui/useAppWidth';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleCheckin } from '../../src/checkin';
-import { distanceM, formatDistance, LatLng, Place, searchPlaces } from '../../src/geo';
+import { distanceM, formatDistance, LatLng, Place, reverseAddress, usePlaceSearch } from '../../src/geo';
+import { openLocationSettings, useMyLocation } from '../../src/location';
+import { openPicker } from '../../src/pick';
+import { asPlace, placeIcon, useSavedPlaces } from '../../src/places';
+import PlaceList from '../../src/ui/PlaceList';
 import { useSession } from '../../src/session';
 import { Contact, emptyStay, loadContacts, loadStay, saveContacts, saveStay, shareText, StaySheet, stayText, Transport, TRANSPORTS } from '../../src/shared';
 import { supabase, Trip } from '../../src/supabase';
@@ -58,9 +61,13 @@ function NewTrip({ onStarted }: { onStarted: (t: Trip) => void }) {
   const { name } = useSession();
   const [transport, setTransport] = useState<Transport>('pied');
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Place[]>([]);
   const [dest, setDest] = useState<Place | null>(null);
-  const [me, setMe] = useState<LatLng | null>(null);
+  const [origin, setOrigin] = useState<Place | null>(null); // null = ma position, suivie en direct
+  const { pos, status: locStatus, retry } = useMyLocation();
+  const [hereLabel, setHereLabel] = useState<string | null>(null);
+  const saved = useSavedPlaces();
+  const me: LatLng | null = origin ?? pos;
+  const { results, status: searchStatus } = usePlaceSearch(dest ? '' : query, me);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
@@ -71,14 +78,34 @@ function NewTrip({ onStarted }: { onStarted: (t: Trip) => void }) {
 
   useEffect(() => {
     loadContacts().then(setContacts);
-    Location.getLastKnownPositionAsync().then((l) => l && setMe({ lat: l.coords.latitude, lng: l.coords.longitude })).catch(() => {});
   }, []);
 
+  // Adresse de départ affichée : on la relit seulement après un vrai déplacement.
+  const labelled = useRef<LatLng | null>(null);
   useEffect(() => {
-    if (dest || query.trim().length < 3) return setResults([]);
-    const t = setTimeout(() => searchPlaces(query, me ?? undefined).then(setResults).catch(() => setResults([])), 300);
-    return () => clearTimeout(t);
-  }, [query, me, dest]);
+    if (!pos || (labelled.current && distanceM(labelled.current, pos) < 80)) return;
+    labelled.current = pos;
+    reverseAddress(pos).then((a) => setHereLabel([a.label, a.detail].filter(Boolean).join(', ')));
+  }, [pos]);
+  const pickOrigin = () => openPicker({ title: t('D’où pars-tu ?'), allowMine: true, start: origin, onPick: setOrigin });
+  const pickDest = () => openPicker({ title: t('Où vas-tu ?'), start: dest, onPick: (p) => { if (p) { setDest(p); setQuery(''); } } });
+  const originHint = origin
+    ? [origin.detail, t('le suivi utilisera ton GPS')].filter(Boolean).join(' · ')
+    : pos ? hereLabel ?? t('Position trouvée')
+    : locStatus === 'denied' ? t('Localisation refusée · Autoriser')
+    : locStatus === 'off' ? t('GPS désactivé · Activer')
+    : locStatus === 'error' ? t('Position introuvable · Réessayer')
+    : t('Recherche de votre position…');
+  const onOrigin = () => {
+    tap();
+    if (!origin && !pos && locStatus !== 'pending')
+      return Alert.alert(t('Position introuvable'), t('Tu peux réessayer, ou indiquer ton point de départ toi-même.'), [
+        { text: t('Annuler'), style: 'cancel' },
+        { text: locStatus === 'denied' ? t('Autoriser') : t('Réessayer'), onPress: () => (locStatus === 'denied' ? openLocationSettings() : void retry()) },
+        { text: t('Choisir sur la carte'), onPress: pickOrigin },
+      ]);
+    pickOrigin();
+  };
 
   const favorites = contacts.filter((c) => c.favorite);
   const selected = useMemo(() => {
@@ -112,8 +139,8 @@ function NewTrip({ onStarted }: { onStarted: (t: Trip) => void }) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       onStarted(started);
       const phones = selected.map((c) => c.phone).filter(Boolean) as string[];
-      if (phones.length && (await SMS.isAvailableAsync())) await SMS.sendSMSAsync(phones, shareText(started));
-      else await Share.share({ message: shareText(started) });
+      if (phones.length && (await SMS.isAvailableAsync())) await SMS.sendSMSAsync(phones, shareText(started, origin?.label));
+      else await Share.share({ message: shareText(started, origin?.label) });
       if (Platform.OS === 'ios' && !perm.background) // Android : le service avec notification suffit
         Alert.alert(t('Suivi écran verrouillé'), t('Pour être suivi·e téléphone en poche, choisis « Toujours autoriser » pour la localisation de Sérénité.'), [
           { text: t('Plus tard') },
@@ -137,18 +164,21 @@ function NewTrip({ onStarted }: { onStarted: (t: Trip) => void }) {
       </Collapsible>
 
       <Card style={{ padding: 0, gap: 0 }}>
-        <View style={styles.leg}>
-          <Icon name="locate" size={20} color={colors.primary} />
-          <Text style={type.muted}>{t('Départ ·')} </Text>
-          <Text style={type.heading}>{t('Ma position')}</Text>
-        </View>
+        <Pressable style={styles.leg} onPress={onOrigin} android_ripple={{ color: colors.separator }} accessibilityRole="button" accessibilityLabel={t('Changer le point de départ')}>
+          <Icon name={origin ? 'pin' : 'locate'} size={20} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={type.heading} numberOfLines={1}><Text style={type.muted}>{t('Départ ·')} </Text>{origin ? origin.label : t('Ma position')}</Text>
+            <Text style={[type.caption, !origin && !pos && locStatus !== 'pending' && { color: colors.danger }]} numberOfLines={1}>{originHint}</Text>
+          </View>
+          <Icon name="chevron" size={14} color={colors.textFaint} />
+        </Pressable>
         <View style={styles.legSep} />
         <View style={styles.leg}>
           <Icon name="pin" size={20} color={colors.danger} />
           {dest ? (
             <Pressable style={{ flex: 1 }} onPress={() => { setDest(null); setQuery(''); }}>
               <Text style={type.heading} numberOfLines={1}>{dest.label}</Text>
-              <Text style={type.caption} numberOfLines={1}>{dest.detail}{me ? ` · ${formatDistance(distanceM(me, dest))}` : ''} · Modifier</Text>
+              <Text style={type.caption} numberOfLines={1}>{dest.detail}{me ? ` · ${formatDistance(distanceM(me, dest))}` : ''} · {t('Modifier')}</Text>
             </Pressable>
           ) : (
             <TextInput
@@ -161,13 +191,19 @@ function NewTrip({ onStarted }: { onStarted: (t: Trip) => void }) {
               autoCorrect={false}
             />
           )}
+          <Pressable onPress={() => { tap(); pickDest(); }} hitSlop={12} accessibilityLabel={t('Choisir la destination sur la carte')}><Icon name="map" size={20} color={colors.primary} /></Pressable>
         </View>
-        {!dest && results.map((r, i) => (
-          <Pressable key={`${r.lat}${r.lng}${i}`} onPress={() => { tap(); setDest(r); setResults([]); }} style={styles.result}>
-            <Text style={type.heading} numberOfLines={1}>{r.label}</Text>
-            <Text style={type.caption} numberOfLines={1}>{r.detail}{me ? ` · ${formatDistance(distanceM(me, r))}` : ''}</Text>
-          </Pressable>
-        ))}
+        {!dest && query.trim().length > 0 && (
+          <View style={{ paddingHorizontal: 18 }}>
+            <PlaceList query={query} results={results} status={searchStatus} near={me} onPick={(p) => { setDest(p); Keyboard.dismiss(); }} />
+          </View>
+        )}
+        {!dest && !query && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18, paddingBottom: 16 }}>
+            {saved.map((x) => <Chip key={x.id} label={x.name} icon={placeIcon(x.kind)} iconColor={colors.primary} onPress={() => setDest(asPlace(x))} />)}
+            <Chip label={t('Ajouter un lieu')} icon="plus" onPress={() => openPicker({ title: t('Nouveau lieu'), save: true })} />
+          </ScrollView>
+        )}
       </Card>
 
       <View style={{ gap: 14 }}>

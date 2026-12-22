@@ -1,0 +1,58 @@
+# Parcours réel sur émulateur : position GPS, recherche d'adresse, choix sur la carte. Captures dans ./captures
+import re, subprocess, time, os, sys
+import xml.etree.ElementTree as ET
+os.makedirs('captures', exist_ok=True)
+def adb(*a, out=False): 
+    r = subprocess.run(['adb', *a], capture_output=True); return r.stdout if out else r
+n = 0
+def shot(name):
+    global n; n += 1
+    open(f'captures/{n:02d}-{name}.png', 'wb').write(adb('exec-out', 'screencap', '-p', out=True))
+def nodes():
+    for _ in range(4):
+        adb('shell', 'uiautomator', 'dump', '/sdcard/u.xml')
+        x = adb('exec-out', 'cat', '/sdcard/u.xml', out=True)
+        try: return list(ET.fromstring(x).iter('node'))
+        except ET.ParseError: time.sleep(1)
+    return []
+def find(txt):
+    for e in nodes():
+        if txt.lower() in (e.get('text') or '').lower() or txt.lower() in (e.get('content-desc') or '').lower():
+            return [int(v) for v in re.findall(r'\d+', e.get('bounds'))]
+fails = []
+def check(txt, label, wait=12):
+    end = time.time() + wait
+    while time.time() < end:
+        if find(txt): print('OK   ', label, flush=True); return True
+        time.sleep(1)
+    print('ECHEC', label, '| visible :', [e.get('text') for e in nodes() if e.get('text')][:40], flush=True); fails.append(label); return False
+def tap(txt):
+    b = find(txt)
+    if not b: print('ECHEC introuvable', txt, flush=True); fails.append(txt); return
+    adb('shell', 'input', 'tap', str((b[0]+b[2])//2), str((b[1]+b[3])//2)); time.sleep(2)
+P = 'app.serenite.france'
+for x in ('ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS'): adb('shell', 'pm', 'grant', P, 'android.permission.' + x)
+adb('emu', 'geo', 'fix', '1.9093', '47.9029')
+adb('shell', 'am', 'start', '-n', f'{P}/.MainActivity'); time.sleep(20)
+adb('emu', 'geo', 'fix', '1.9093', '47.9029'); time.sleep(4); shot('carte')
+EN = bool(find('Report') or find('Share my trip'))
+T = (lambda fr, en: en if EN else fr)
+print('langue', 'en' if EN else 'fr')
+tap(T('Revenir à ma position', 'my location')); check(T('Vous êtes ici', 'You are here'), 'Ma position répond'); time.sleep(3); shot('ma-position')
+check('Orl', 'Adresse de ma position'); tap(T('Fermer', 'Close'))
+b = find(T('Quartier, adresse', 'address, city')) or find('address')
+if b: adb('shell', 'input', 'tap', str((b[0]+b[2])//2), str((b[1]+b[3])//2)); time.sleep(1)
+adb('shell', 'input', 'text', 'rue%sde%sbourgogne'); check('Rue de Bourgogne', 'Rue trouvée dans la recherche'); time.sleep(2); shot('recherche')
+adb('shell', 'input', 'keyevent', '4'); time.sleep(1); tap('Rue de Bourgogne'); time.sleep(2); shot('rue-choisie')
+b = [e for e in nodes() if (e.get('text') or '') in ('Trajet', 'Trip') or (e.get('content-desc') or '') in ('Trajet', 'Trip')]
+if b:
+    v = [int(x) for x in re.findall(r'\d+', b[-1].get('bounds'))]; adb('shell', 'input', 'tap', str((v[0]+v[2])//2), str((v[1]+v[3])//2)); time.sleep(4)
+shot('trajet'); check('Orl', 'Adresse de départ affichée')
+tap(T('point de départ', 'starting point')); time.sleep(5); shot('choisir-carte'); check(T('Choisir ce lieu', 'Choose this place'), 'Écran de choix ouvert')
+adb('shell', 'input', 'swipe', '540', '1100', '700', '900', '600'); time.sleep(5); shot('carte-deplacee')
+tap(T('ajouter à mes lieux', 'add to my places')); time.sleep(1); shot('nommer')
+tap(T('Enregistrer ce lieu', 'Save this place')); time.sleep(2); shot('trajet-depart-choisi'); check(T('Maison', 'Home'), 'Lieu enregistré')
+log = adb('logcat', '-d', out=True).decode(errors='ignore')
+open('captures/journal.txt', 'w').write('\n'.join(l for l in log.splitlines() if re.search(r'FATAL|ReactNativeJS|Google Maps Android API|Authorization failure|serenite', l))[-20000:])
+if 'Process: ' + P in log: fails.append('plantage')
+print('BILAN', fails or 'tout est bon'); sys.exit(1 if fails else 0)

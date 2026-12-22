@@ -21,9 +21,13 @@ type Props = {
   interactive?: boolean;
   cameraKey?: string | number;
   bottomInset?: number;
+  /** Appui long : pointer un endroit. */
+  onLongPress?: (p: { lat: number; lng: number }) => void;
+  /** Centre de la carte après un déplacement. */
+  onCenterChange?: (p: { lat: number; lng: number }) => void;
 };
 
-export default function NativeMap({ center, zoom = 15, showUser, path = [], points = [], onPointPress, style, interactive = true, cameraKey, bottomInset = 0 }: Props) {
+export default function NativeMap({ center, zoom = 15, showUser, path = [], points = [], onPointPress, style, interactive = true, cameraKey, bottomInset = 0, onLongPress, onCenterChange }: Props) {
   const box = useRef<HTMLDivElement | null>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const [ready, setReady] = useState(false);
@@ -32,6 +36,10 @@ export default function NativeMap({ center, zoom = 15, showUser, path = [], poin
   const userMarker = useRef<maplibregl.Marker | null>(null);
   const press = useRef(onPointPress);
   press.current = onPointPress;
+  const long = useRef(onLongPress);
+  long.current = onLongPress;
+  const moved = useRef(onCenterChange);
+  moved.current = onCenterChange;
 
   useEffect(() => {
     if (!box.current) return;
@@ -47,6 +55,14 @@ export default function NativeMap({ center, zoom = 15, showUser, path = [], poin
     });
     m.touchZoomRotate.disableRotation();
     m.on('load', () => setReady(true));
+    m.on('moveend', () => { const c = m.getCenter(); moved.current?.({ lat: c.lat, lng: c.lng }); });
+    // Appui long au doigt, clic droit à la souris.
+    let hold: ReturnType<typeof setTimeout> | undefined;
+    let last = 0;
+    const fire = (ll: maplibregl.LngLat) => { if (Date.now() - last < 1000) return; last = Date.now(); long.current?.({ lat: ll.lat, lng: ll.lng }); };
+    m.on('touchstart', (e) => { clearTimeout(hold); if (e.points.length === 1) hold = setTimeout(() => fire(e.lngLat), 550); });
+    for (const ev of ['touchend', 'touchcancel', 'move'] as const) m.on(ev, () => clearTimeout(hold));
+    m.on('contextmenu', (e) => fire(e.lngLat));
     map.current = m;
     const ro = new ResizeObserver(() => m.resize());
     ro.observe(box.current);

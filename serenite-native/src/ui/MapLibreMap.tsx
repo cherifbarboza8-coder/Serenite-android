@@ -19,9 +19,13 @@ type Props = {
   interactive?: boolean;
   cameraKey?: string | number;
   bottomInset?: number;
+  /** Appui long : pointer un endroit. */
+  onLongPress?: (p: { lat: number; lng: number }) => void;
+  /** Centre de la carte après un déplacement. */
+  onCenterChange?: (p: { lat: number; lng: number }) => void;
 };
 
-export default function MapLibreMap({ center, zoom = 15, showUser, path = [], points = [], onPointPress, style, interactive = true, cameraKey, bottomInset = 0 }: Props) {
+export default function MapLibreMap({ center, zoom = 15, showUser, path = [], points = [], onPointPress, style, interactive = true, cameraKey, bottomInset = 0, onLongPress, onCenterChange }: Props) {
   const line = useMemo(
     () => ({
       type: 'Feature' as const,
@@ -45,6 +49,8 @@ export default function MapLibreMap({ center, zoom = 15, showUser, path = [], po
         touchZoom={interactive}
         touchRotate={false}
         touchPitch={false}
+        onLongPress={onLongPress ? (e) => { const [lng, lat] = e.nativeEvent.lngLat; onLongPress({ lat, lng }); } : undefined}
+        onRegionDidChange={onCenterChange ? (e) => { const [lng, lat] = e.nativeEvent.center; onCenterChange({ lat, lng }); } : undefined}
       >
         {center && <Camera key={cameraKey} center={[center.lng, center.lat]} zoom={zoom} duration={700} padding={{ top: 0, left: 0, right: 0, bottom: bottomInset }} />}
         {showUser && <UserLocation animated accuracy />}

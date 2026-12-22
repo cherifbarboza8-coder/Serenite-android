@@ -17,6 +17,10 @@ type Props = {
   interactive?: boolean;
   cameraKey?: string | number;
   bottomInset?: number;
+  /** Appui long : pointer un endroit. */
+  onLongPress?: (p: { lat: number; lng: number }) => void;
+  /** Centre de la carte après un déplacement. */
+  onCenterChange?: (p: { lat: number; lng: number }) => void;
 };
 
 // Style Google discret : moins de commerces et d'icônes, pour que nos repères ressortent.
@@ -26,13 +30,14 @@ const GOOGLE_STYLE = [
   { featureType: 'transit.station', elementType: 'labels.icon', stylers: [{ visibility: 'on' }] },
 ];
 
-export default function SystemMap({ center, zoom = 15, showUser, path = [], points = [], onPointPress, style, interactive = true, cameraKey, bottomInset = 0 }: Props) {
+export default function SystemMap({ center, zoom = 15, showUser, path = [], points = [], onPointPress, style, interactive = true, cameraKey, bottomInset = 0, onLongPress, onCenterChange }: Props) {
   const map = useRef<MapView>(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!center) return;
+    if (!center || !ready) return; // avant que la carte soit prête, l'ordre serait perdu
     map.current?.animateCamera({ center: { latitude: center.lat, longitude: center.lng }, zoom, ...(Platform.OS === 'ios' ? { altitude: altitudeFor(zoom) } : {}) }, { duration: 700 });
-  }, [cameraKey, center?.lat, center?.lng, zoom]);
+  }, [ready, cameraKey, center?.lat, center?.lng, zoom]);
 
   return (
     <View style={[{ overflow: 'hidden', backgroundColor: colors.primarySoft }, style]}>
@@ -59,6 +64,9 @@ export default function SystemMap({ center, zoom = 15, showUser, path = [], poin
         zoomEnabled={interactive}
         mapPadding={{ top: 0, left: 0, right: 0, bottom: bottomInset }}
         tintColor={colors.primary}
+        onMapReady={() => setReady(true)}
+        onLongPress={onLongPress ? (e) => onLongPress({ lat: e.nativeEvent.coordinate.latitude, lng: e.nativeEvent.coordinate.longitude }) : undefined}
+        onRegionChangeComplete={onCenterChange ? (r) => onCenterChange({ lat: r.latitude, lng: r.longitude }) : undefined}
       >
         {path.length > 1 && (
           <Polyline coordinates={path.map(([lat, lng]) => ({ latitude: lat, longitude: lng }))} strokeColor={colors.primary} strokeWidth={5} lineCap="round" lineJoin="round" />

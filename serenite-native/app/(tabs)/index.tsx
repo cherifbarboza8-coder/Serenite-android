@@ -1,12 +1,13 @@
-import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shortList, useCountry } from '../../src/emergency';
-import { distanceM, fetchPois, formatDistance, LatLng, Place, Poi, POI_LABELS, PoiKind, searchPlaces } from '../../src/geo';
+import { distanceM, fetchPois, formatDistance, LatLng, Place, Poi, POI_LABELS, PoiKind, reverseAddress, usePlaceSearch } from '../../src/geo';
 import { getLang, t } from '../../src/i18n';
 import { openLocationSettings, useMyLocation } from '../../src/location';
+import { openPicker } from '../../src/pick';
+import { asPlace, placeIcon, useSavedPlaces } from '../../src/places';
 import { useSession } from '../../src/session';
 import { ALL_CATEGORIES } from '../../src/shared';
 import { Incident, supabase, Trip } from '../../src/supabase';
@@ -14,6 +15,7 @@ import { colors, font, radius, shadow, type } from '../../src/theme';
 import { getActiveTrip, onTripStatusChange } from '../../src/tracking';
 import Icon, { IconName } from '../../src/ui/Icon';
 import { Button, tap } from '../../src/ui/kit';
+import PlaceList from '../../src/ui/PlaceList';
 import NativeMap, { MapPoint } from '../../src/ui/NativeMap';
 
 type Layer = 'tout' | 'surs' | 'signalements';
@@ -27,7 +29,7 @@ const KINDS: { id: PoiKind; label: string; icon: IconName; color: string }[] = [
 ];
 const kindOf = (k: PoiKind) => KINDS.find((x) => x.id === k)!;
 
-type Selected = { title: string; subtitle: string; point: LatLng; color: string; icon: IconName } | null;
+type Selected = { title: string; subtitle: string; point: LatLng; color: string; icon: IconName; pin?: boolean; mine?: boolean; save?: Place } | null;
 
 export default function MapHome() {
   const insets = useSafeAreaInsets();
@@ -42,7 +44,7 @@ export default function MapHome() {
   const [kinds, setKinds] = useState<PoiKind[]>(KINDS.map((k) => k.id));
   const [showFilters, setShowFilters] = useState(false);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Place[]>([]);
+  const saved = useSavedPlaces();
   const [selected, setSelected] = useState<Selected>(null);
   const [trip, setTrip] = useState<Trip | null>(null);
 
@@ -72,32 +74,57 @@ export default function MapHome() {
       loadAround(p);
     }
   }, [myPos, loadAround]);
-  const locate = useCallback(() => {
-    if (locStatus === 'denied') return openLocationSettings();
-    if (!myPos) return retryLoc(); // le bandeau « Recherche de votre position… » s'affiche
-    const p = { lat: myPos.lat, lng: myPos.lng };
+  const focusOn = useCallback((p: LatLng) => {
     setCenter(p);
     setCamKey((k) => k + 1);
     loadAround(p);
-  }, [locStatus, myPos, retryLoc, loadAround]);
+  }, [loadAround]);
+
+  /** Affiche un point : son adresse arrive juste après. */
+  const seq = useRef(0);
+  const inspect = useCallback((p: LatLng, mine?: boolean, accuracy?: number | null) => {
+    const id = ++seq.current;
+    const base = { point: p, color: mine ? colors.primary : colors.danger, icon: (mine ? 'locate' : 'pin') as IconName, pin: !mine, mine };
+    const extra = mine ? [t('Vous êtes ici'), accuracy ? t('précis à {m} m', { m: Math.round(accuracy) }) : null].filter(Boolean).join(' · ') : null;
+    setSelected({ ...base, title: t('Recherche de l’adresse…'), subtitle: extra ?? '' });
+    reverseAddress(p).then((a) => {
+      if (seq.current !== id) return;
+      setSelected((s) => (s && s.point === p ? { ...base, title: a.label, subtitle: [extra, a.detail].filter(Boolean).join(' · '), save: { ...a, ...p } } : s));
+    });
+  }, []);
+
+  // Bouton « ma position » : répond toujours, même si le GPS n'a encore rien donné.
+  const wantMe = useRef(false);
+  const locate = useCallback(() => {
+    if (locStatus === 'denied') return openLocationSettings();
+    if (!myPos) { wantMe.current = true; retryLoc(); return; }
+    const p = { lat: myPos.lat, lng: myPos.lng };
+    focusOn(p);
+    inspect(p, true, myPos.accuracy);
+  }, [locStatus, myPos, retryLoc, focusOn, inspect]);
+  useEffect(() => {
+    if (!myPos || !wantMe.current) return;
+    wantMe.current = false;
+    const p = { lat: myPos.lat, lng: myPos.lng };
+    focusOn(p);
+    inspect(p, true, myPos.accuracy);
+  }, [myPos, focusOn, inspect]);
+  const placeByHand = () => openPicker({ title: t('Où es-tu ?'), start: null, onPick: (p) => { if (p) { setMe({ lat: p.lat, lng: p.lng }); goTo(p); } } });
   useFocusEffect(useCallback(() => { getActiveTrip().then(setTrip).catch(() => {}); }, []));
   useEffect(() => onTripStatusChange(() => getActiveTrip().then(setTrip)), []);
 
   // Recherche partout dans le monde.
-  useEffect(() => {
-    if (query.trim().length < 3) return setResults([]);
-    const t = setTimeout(() => searchPlaces(query, me ?? undefined).then(setResults).catch(() => setResults([])), 300);
-    return () => clearTimeout(t);
-  }, [query, me]);
-
+  const [picked, setPicked] = useState('');
+  const { results, status: searchStatus } = usePlaceSearch(query === picked ? '' : query, me);
+  const searching = query.trim().length > 0 && query !== picked;
   const goTo = (p: Place) => {
-    tap();
     Keyboard.dismiss();
+    seq.current++;
+    setPicked(p.label);
     setQuery(p.label);
-    setResults([]);
-    setCenter({ lat: p.lat, lng: p.lng });
-    setCamKey((k) => k + 1);
-    loadAround({ lat: p.lat, lng: p.lng });
+    const pt = { lat: p.lat, lng: p.lng };
+    focusOn(pt);
+    setSelected({ title: p.label, subtitle: p.detail, point: pt, color: colors.danger, icon: 'pin', pin: true, save: p });
   };
 
   const points: MapPoint[] = useMemo(() => {
@@ -109,11 +136,20 @@ export default function MapHome() {
       });
     if (layer !== 'surs')
       incidents.forEach((i) => list.push({ id: `inc:${i.id}`, lat: i.lat, lng: i.lng, render: () => <Marker color={colors.accent} icon="warning" small /> }));
+    saved.forEach((x) => list.push({ id: `mien:${x.id}`, lat: x.lat, lng: x.lng, render: () => <Marker color={colors.primary} icon={placeIcon(x.kind)} /> }));
+    if (selected?.pin) list.push({ id: `sel:${selected.point.lat},${selected.point.lng}`, lat: selected.point.lat, lng: selected.point.lng, render: () => <Marker color={colors.danger} icon="pin" /> });
     return list;
-  }, [pois, incidents, layer, kinds]);
+  }, [pois, incidents, layer, kinds, saved, selected]);
 
   const onPoint = (id: string) => {
     tap();
+    if (id.startsWith('sel:')) return;
+    seq.current++;
+    if (id.startsWith('mien:')) {
+      const m = saved.find((x) => `mien:${x.id}` === id);
+      if (m) setSelected({ title: m.name, subtitle: asPlace(m).detail, point: m, color: colors.primary, icon: placeIcon(m.kind) });
+      return;
+    }
     if (id.startsWith('poi:')) {
       const p = pois.find((x) => `poi:${x.id}` === id);
       if (!p) return;
@@ -140,6 +176,7 @@ export default function MapHome() {
         showUser
         points={points}
         onPointPress={onPoint}
+        onLongPress={(p) => { tap(); Keyboard.dismiss(); inspect(p); }}
         style={StyleSheet.absoluteFill}
         bottomInset={90}
       />
@@ -169,24 +206,16 @@ export default function MapHome() {
               returnKeyType="search"
               autoCorrect={false}
             />
-            {query ? <Pressable onPress={() => { setQuery(''); setResults([]); }} hitSlop={10}><Icon name="close" size={14} color={colors.textMuted} /></Pressable> : null}
+            {query ? <Pressable onPress={() => { setQuery(''); setPicked(''); }} hitSlop={10}><Icon name="close" size={14} color={colors.textMuted} /></Pressable> : null}
           </View>
-          {results.length > 0 && (
-            <View>
-              {results.slice(0, 5).map((r, i) => (
-                <Pressable key={`${r.lat}${r.lng}${i}`} onPress={() => goTo(r)} style={styles.result}>
-                  <Icon name="pin" size={18} color={colors.primary} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={type.heading} numberOfLines={1}>{r.label}</Text>
-                    <Text style={type.caption} numberOfLines={1}>{r.detail}</Text>
-                  </View>
-                </Pressable>
-              ))}
-            </View>
+          {searching && (
+            <ScrollView style={{ maxHeight: 300 }} keyboardShouldPersistTaps="handled">
+              <PlaceList query={query} results={results} status={searchStatus} near={me} onPick={goTo} />
+            </ScrollView>
           )}
         </View>
 
-        {results.length === 0 && (
+        {!searching && (
           <View style={styles.layers}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flex: 1 }}>
               <LayerChip label={t('Tout')} on={layer === 'tout'} onPress={() => setLayer('tout')} />
@@ -198,7 +227,7 @@ export default function MapHome() {
             </Pressable>
           </View>
         )}
-        {showFilters && results.length === 0 && (
+        {showFilters && !searching && (
           <View style={[styles.card, { gap: 4, paddingVertical: 8 }]}>
             {KINDS.map((k) => {
               const on = kinds.includes(k.id);
@@ -214,25 +243,33 @@ export default function MapHome() {
         )}
       </View>
 
-      {locStatus === 'pending' && !myPos && (
+      {locStatus === 'pending' && !myPos && !selected && (
         <View style={[styles.locBanner, { backgroundColor: colors.primary }]} accessibilityLiveRegion="polite">
           <ActivityIndicator color="#fff" size="small" />
           <Text style={styles.locBannerText}>{t('Recherche de votre position…')}</Text>
         </View>
       )}
-      {(locStatus === 'denied' || locStatus === 'off' || locStatus === 'error') && (
-        <Pressable onPress={() => { tap(); locStatus === 'denied' ? openLocationSettings() : retryLoc(); }} style={styles.locBanner} accessibilityRole="button">
-          <Icon name="locate" size={18} color="#fff" />
-          <Text style={styles.locBannerText}>
-            {locStatus === 'denied' ? t('Localisation refusée · Autoriser') : locStatus === 'off' ? t('GPS désactivé · Activer') : t('Position introuvable · Réessayer')}
-          </Text>
-        </Pressable>
+      {(locStatus === 'denied' || locStatus === 'off' || locStatus === 'error') && !selected && (
+        <View style={[styles.locBanner, { paddingVertical: 4 }]}>
+          <Pressable onPress={() => { tap(); locate(); }} style={styles.locBtn} accessibilityRole="button">
+            <Icon name="locate" size={18} color="#fff" />
+            <Text style={styles.locBannerText}>
+              {locStatus === 'denied' ? t('Localisation refusée · Autoriser') : locStatus === 'off' ? t('GPS désactivé · Activer') : t('Position introuvable · Réessayer')}
+            </Text>
+          </Pressable>
+          <Pressable onPress={() => { tap(); placeByHand(); }} style={styles.byHand} accessibilityRole="button"><Text style={styles.byHandText}>{t('Placer')}</Text></Pressable>
+        </View>
       )}
-      <Pressable onPress={() => { tap(); locate(); }} style={[styles.round, styles.locate]} accessibilityLabel={t('Revenir à ma position')}>
+      <Pressable onPress={() => { tap(); locate(); }} style={[styles.round, styles.locate, selected && { bottom: 264 }]} accessibilityLabel={t('Revenir à ma position')}>
         <Icon name="locate" size={20} color={colors.primary} />
       </Pressable>
 
       {/* Bas d'écran : une action principale (partager), une action d'urgence (SOS). */}
+      {selected && (
+        <Pressable onPress={() => { tap(); sos(); }} style={[styles.sos, styles.sosFloat]} accessibilityRole="button" accessibilityLabel={t('SOS, appeler les secours')}>
+          <Text style={styles.sosText}>{t('SOS')}</Text>
+        </Pressable>
+      )}
       {selected ? (
         <View style={styles.sheet}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -243,7 +280,8 @@ export default function MapHome() {
             </View>
             <Pressable onPress={() => setSelected(null)} hitSlop={12} accessibilityLabel={t('Fermer')}><Icon name="close" size={16} color={colors.textMuted} /></Pressable>
           </View>
-          <Button title={t('Y aller à pied')} icon="walk" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${selected.point.lat},${selected.point.lng}&travelmode=walking`)} />
+{!selected.mine &&           <Button title={t('Y aller à pied')} icon="walk" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${selected.point.lat},${selected.point.lng}&travelmode=walking`)} />}
+          {selected.save && <Button title={t('Ajouter à mes lieux')} icon="plus" variant="tonal" onPress={() => openPicker({ title: t('Nouveau lieu'), save: true, start: selected.save })} />}
         </View>
       ) : (
         <View style={styles.bottom}>
@@ -285,6 +323,9 @@ function Marker({ color, icon, small }: { color: string; icon: IconName; small?:
 const styles = StyleSheet.create({
   locBanner: { position: 'absolute', left: 16, right: 76, bottom: 168, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.danger, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
   locBannerText: { ...font.semibold, color: '#fff', fontSize: 15, flex: 1 },
+  locBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  byHand: { backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: radius.pill, paddingHorizontal: 14, height: 36, justifyContent: 'center' },
+  byHandText: { ...font.semibold, color: '#fff', fontSize: 14 },
   top: { position: 'absolute', left: 12, right: 12, gap: 10 },
   card: { backgroundColor: colors.surface, borderRadius: radius.l, padding: 16, gap: 12, ...shadow },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -313,6 +354,7 @@ const styles = StyleSheet.create({
   shareSub: { ...font.body, fontSize: 14, color: 'rgba(255,255,255,0.85)' },
   liveDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#7BE0A6', marginLeft: 'auto' },
   sos: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', ...shadow, shadowColor: colors.danger, shadowOpacity: 0.4 },
+  sosFloat: { position: 'absolute', left: 12, bottom: 252 },
   sosText: { color: '#fff', ...font.bold, fontSize: 20, letterSpacing: 0.5 },
   sheet: { position: 'absolute', left: 12, right: 12, bottom: 14, backgroundColor: colors.surface, borderRadius: radius.l, padding: 16, gap: 14, ...shadow },
   sheetIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },

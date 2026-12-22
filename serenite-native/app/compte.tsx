@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Lang, setLang, t, useLang } from '../src/i18n';
 import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -59,13 +60,16 @@ export default function Account() {
         <Segmented<Lang> options={[{ id: 'fr', label: 'Français', icon: 'globe' }, { id: 'en', label: 'English', icon: 'globe' }]} value={lang} onChange={(l) => setLang(l)} />
       </View>
       <Group>
+        <Row icon="pin" title={t('Mes lieux')} subtitle={t('Maison, travail, école…')} onPress={() => router.push('/lieux')} />
+      </Group>
+      <Group>
         <Row icon="lock" title={t('Confidentialité')} onPress={() => Linking.openURL(PRIVACY_URL)} />
         <Row icon="logout" title={t('Se déconnecter')} onPress={logout} />
       </Group>
       <Group>
         <Row icon="trash" iconBg={colors.dangerSoft} iconColor={colors.danger} title={t('Supprimer mon compte')} destructive onPress={remove} />
       </Group>
-      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 5.5.1</Text>
+      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 5.6.0</Text>
     </ScrollView>
   );
 }
