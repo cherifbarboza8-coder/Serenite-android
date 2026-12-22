@@ -32,6 +32,8 @@ def tap(txt):
     adb('shell', 'input', 'tap', str((b[0]+b[2])//2), str((b[1]+b[3])//2)); time.sleep(2)
 P = 'app.serenite.france'
 for x in ('ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS'): adb('shell', 'pm', 'grant', P, 'android.permission.' + x)
+# Les fenêtres « ne répond pas » du téléphone virtuel (lanceur Google) ne doivent pas masquer l'appli.
+adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
 adb('emu', 'geo', 'fix', '1.9093', '47.9029')
 adb('shell', 'am', 'start', '-n', f'{P}/.MainActivity'); time.sleep(20)
 adb('emu', 'geo', 'fix', '1.9093', '47.9029'); time.sleep(4); shot('carte')
@@ -66,6 +68,12 @@ if sw:
     adb('shell', 'input', 'tap', str((v[0]+v[2])//2), str((v[1]+v[3])//2))
 time.sleep(1.5); shot('alertes-touche')
 check(T('alerte de test', 'test alert'), 'Alertes : Firebase répond', 40); shot('alertes-firebase')
+# Signaler : pickpockets, dans une station trouvée par son nom (vraies données officielles).
+adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', "'serenite:///signaler'", P); time.sleep(4)
+tap('Pickpockets'); adb('shell', 'input', 'swipe', '540', '1700', '540', '700', '400'); time.sleep(1); shot('signaler')
+tap('Station'); time.sleep(8); adb('shell', 'input', 'swipe', '540', '1700', '540', '1100', '400'); time.sleep(1); shot('stations-proches'); check(T('Près de toi', 'Near you'), 'Signaler : stations proches', 20)
+tap(T('Nom de la station', 'Station or stop name')); adb('shell', 'input', 'text', 'chatelet'); check('telet', 'Signaler : station trouvée', 25); time.sleep(4); shot('station-cherchee')
+adb('shell', 'input', 'keyevent', '4'); time.sleep(1); tap('Châtelet'); time.sleep(8); shot('station-choisie'); check(T('Quelle ligne', 'Which line'), 'Signaler : choix de la ligne')
 log = adb('logcat', '-d', out=True).decode(errors='ignore')
 open('captures/journal.txt', 'w').write('\n'.join(l for l in log.splitlines() if re.search(r'FATAL|ReactNativeJS|Google Maps Android API|Authorization failure|Firebase|FirebaseMessaging|FIS_|expo.modules.notif|serenite', l) and 'AccessibilityNodeInfo' not in l)[-20000:])
 if 'Process: ' + P in log: fails.append('plantage')

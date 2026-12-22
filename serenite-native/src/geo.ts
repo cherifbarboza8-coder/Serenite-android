@@ -21,7 +21,7 @@ export type Place = { label: string; detail: string; lat: number; lng: number };
 
 /* ---------- Recherche d'adresses : plusieurs sources, pour ne jamais dépendre d'une seule ---------- */
 
-async function getJson(url: string, ms = 6000): Promise<any> {
+export async function getJson(url: string, ms = 6000): Promise<any> {
   const ctl = new AbortController();
   const id = setTimeout(() => ctl.abort(), ms);
   try {
@@ -33,9 +33,19 @@ async function getJson(url: string, ms = 6000): Promise<any> {
   }
 }
 
+/** OpenStreetMap : si le premier serveur tarde ou refuse, le second prend le relais. */
+export function overpass(query: string): Promise<any> {
+  const ask = (host: string) => getJson(`https://${host}/api/interpreter?data=${encodeURIComponent(query)}`, 16000);
+  const main = ask('overpass-api.de');
+  const slow = new Promise<void>((ok) => { main.catch(() => ok()); setTimeout(ok, 5000); });
+  // Le serveur de secours n'est sollicité que si besoin.
+  const spare = Promise.race([main.then(() => 'ok', () => 'ko'), slow.then(() => 'lent')]).then((r) => (r === 'ok' ? main : ask('overpass.private.coffee')));
+  return Promise.any([main, spare]);
+}
+
 /** France métropolitaine (approximatif) : là où l'adresse officielle est la plus précise. */
-const inFrance = (p: LatLng) => p.lat > 41 && p.lat < 51.6 && p.lng > -5.6 && p.lng < 9.8;
-const first = (v: any): string | undefined => (Array.isArray(v) ? v[0] : v) || undefined;
+export const inFrance = (p: LatLng) => p.lat > 41 && p.lat < 51.6 && p.lng > -5.6 && p.lng < 9.8;
+export const first = (v: any): string | undefined => (Array.isArray(v) ? v[0] : v) || undefined;
 
 /** Service national français (IGN / Base Adresse Nationale) : numéros, rues, communes, lieux. */
 async function searchFrance(q: string, near?: LatLng): Promise<Place[]> {
@@ -221,13 +231,7 @@ export async function fetchPois(center: LatLng, radiusM = 1500): Promise<Poi[]> 
     nwr["railway"="station"]${a};
     nwr["tourism"~"^(hotel|hostel)$"]${a};
   );out center 200;`;
-  const res = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `data=${encodeURIComponent(query)}`,
-  });
-  if (!res.ok) return [];
-  const json = await res.json();
+  const json = await overpass(query);
   return (json.elements ?? [])
     .map((e: any): Poi | null => {
       const t = e.tags ?? {};
@@ -251,6 +255,17 @@ export function mapsLink(p: LatLng): string {
   return `https://maps.google.com/?q=${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
 }
 
+/** « Métro 13 », « RER B », « Bus 38 » à partir d'un itinéraire OpenStreetMap. */
+export function lineLabel(g: Record<string, string>): string | null {
+  const ref = g.ref || g.name;
+  if (!ref) return null;
+  if (/^(RER|Métro|Metro|Tram|Bus|Ligne|Train)/i.test(ref)) return ref.slice(0, 40);
+  const kind: Record<string, string> = { subway: t('Métro'), train: t('Train'), light_rail: t('Tram'), tram: t('Tram'), bus: t('Bus'), trolleybus: t('Bus'), monorail: t('Métro') };
+  const rer = /\bRER\b/.test(`${g.network ?? ''} ${g.name ?? ''}`);
+  return `${rer ? 'RER' : kind[g.route] ?? ''} ${ref}`.trim().slice(0, 40);
+}
+export const lineRank = (l: string) => (/^(RER|Métro|Metro|Train)/i.test(l) ? 0 : /^Tram/i.test(l) ? 1 : 2);
+
 /** Lignes de transport qui passent près d'un point (métro, RER, train, tram, bus). */
 export async function fetchNearbyLines(center: LatLng, radiusM = 600): Promise<{ line: string; station?: string; spot?: LatLng }[]> {
   const a = `(around:${radiusM},${center.lat},${center.lng})`;
@@ -258,31 +273,20 @@ export async function fetchNearbyLines(center: LatLng, radiusM = 600): Promise<{
     relation["type"="route"]["route"~"^(subway|train|light_rail|tram|bus|monorail)$"]${a};
   );out tags 60;
   (node["public_transport"="station"]${a};node["railway"="station"]${a};);out 10;`;
-  const res = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `data=${encodeURIComponent(query)}`,
-  });
-  if (!res.ok) return [];
-  const json = await res.json();
+  const json = await overpass(query);
   const stop = (json.elements ?? []).find((e: any) => e.type === 'node' && e.tags?.name);
   const station = stop?.tags.name;
   const spot = stop?.lat != null ? { lat: stop.lat, lng: stop.lon } : undefined;
-  const kind: Record<string, string> = { subway: t('Métro'), train: t('Train'), light_rail: 'RER', tram: t('Tram'), bus: t('Bus'), monorail: t('Métro') };
   const seen = new Set<string>();
   const out: { line: string; station?: string; spot?: LatLng }[] = [];
   for (const e of json.elements ?? []) {
     if (e.type !== 'relation') continue;
-    const t = e.tags ?? {};
-    const ref = t.ref || t.name;
-    if (!ref) continue;
-    const label = /^(RER|Métro|Metro|Tram|Bus|Ligne|Train)/i.test(ref) ? ref : `${kind[t.route] ?? ''} ${ref}`.trim();
-    if (seen.has(label)) continue;
+    const label = lineLabel(e.tags ?? {});
+    if (!label || seen.has(label)) continue;
     seen.add(label);
     out.push({ line: label, station, spot });
   }
-  const rank = (l: string) => (/^(RER|Métro|Metro|Train)/i.test(l) ? 0 : /^Tram/i.test(l) ? 1 : 2);
-  return out.sort((a, b) => rank(a.line) - rank(b.line)).slice(0, 12);
+  return out.sort((a, b) => lineRank(a.line) - lineRank(b.line)).slice(0, 12);
 }
 
 export type Embassy = { id: string; name: string; lat: number; lng: number; country?: string; kind: 'embassy' | 'consulate'; phone?: string; website?: string };
@@ -294,13 +298,7 @@ export async function fetchEmbassies(center: LatLng, radiusM = 15000): Promise<E
     nwr["office"="diplomatic"]${a};
     nwr["amenity"="embassy"]${a};
   );out center 300;`;
-  const res = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `data=${encodeURIComponent(query)}`,
-  });
-  if (!res.ok) return [];
-  const json = await res.json();
+  const json = await overpass(query);
   return (json.elements ?? [])
     .map((e: any): Embassy | null => {
       const tg = e.tags ?? {};

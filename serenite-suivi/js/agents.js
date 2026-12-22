@@ -4,7 +4,7 @@ const $ = (s) => document.querySelector(s);
 const app = $('#app');
 const esc = (t) => { const d = document.createElement('div'); d.textContent = t ?? ''; return d.innerHTML; };
 const ORGS = { police_nationale:'Police nationale', gendarmerie:'Gendarmerie', police_municipale:'Police municipale', gpsr:'Sûreté RATP (GPSR)', suge:'Sûreté SNCF (SUGE)', pompiers:'Sapeurs-pompiers', autre:'Autre service' };
-const CATS = { harcelement:'Harcèlement', agression:'Agression', vol:'Vol', eclairage:'Zone mal éclairée', suivi:'Personne suivie', accident:'Accident', suspect:'Comportement suspect', autre:'Autre', peur_adulte:'Enfant : un adulte lui a fait peur', embete:'Enfant : embêté ou volé', endroit_peur:'Enfant : endroit qui fait peur' };
+const CATS = { harcelement:'Harcèlement', agression:'Agression', vol:'Vol', pickpocket:'Pickpockets', arrache:'Vol à l’arraché', arnaque:'Arnaque, faux agent', frotteur:'Attouchements, frotteur', exhibition:'Exhibition', insultes:'Insultes, menaces', bagarre:'Bagarre', eclairage:'Zone mal éclairée', suivi:'Personne suivie', accident:'Accident', suspect:'Comportement suspect', autre:'Autre', peur_adulte:'Enfant : un adulte lui a fait peur', embete:'Enfant : embêté ou volé', endroit_peur:'Enfant : endroit qui fait peur' };
 const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : `il y a ${Math.floor(m/60)} h ${m%60} min`; };
 
 $('#logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
@@ -86,7 +86,7 @@ async function refresh(first) {
   const pts = [];
   (incidents ?? []).forEach((i) => {
     L.circleMarker([i.lat, i.lng], { radius: 7, color: '#fff', weight: 2, fillColor: '#C98A2B', fillOpacity: .9 })
-      .bindPopup(`<b>${esc(CATS[i.category] ?? i.category)}</b><br>${new Date(i.created_at).toLocaleString('fr-FR')}${i.line ? '<br>Ligne ' + esc(i.line) : ''}${i.description ? '<br>' + esc(i.description) : ''}`).addTo(layer);
+      .bindPopup(`<b>${esc(CATS[i.category] ?? i.category)}</b><br>${new Date(i.created_at).toLocaleString('fr-FR')}${i.station ? '<br>' + esc(i.station) : ''}${i.line ? '<br>' + esc(i.line) : ''}${i.description ? '<br>' + esc(i.description) : ''}`).addTo(layer);
     pts.push([i.lat, i.lng]);
   });
   (alerts ?? []).forEach((a) => {

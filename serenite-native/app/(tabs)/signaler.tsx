@@ -10,7 +10,9 @@ import { useSession } from '../../src/session';
 import { usePlaceSearch, type Place } from '../../src/geo';
 import { openPicker } from '../../src/pick';
 import PlaceList from '../../src/ui/PlaceList';
-import { CATEGORIES, CHILD_CATEGORIES, OTHER_CATEGORIES, REPORTERS, URGENT_CATEGORIES } from '../../src/shared';
+import StopPicker from '../../src/ui/StopPicker';
+import type { Stop } from '../../src/stops';
+import { CATEGORIES, CHILD_CATEGORIES, OTHER_CATEGORIES, OTHER_GROUPS, REPORTERS, URGENT_CATEGORIES } from '../../src/shared';
 import { supabase } from '../../src/supabase';
 import { colors, font, radius, type } from '../../src/theme';
 import Icon from '../../src/ui/Icon';
@@ -24,7 +26,9 @@ export default function Report() {
   const [category, setCategory] = useState<string | null>(null);
   const [details, setDetails] = useState('');
   const [sending, setSending] = useState(false);
-  const [where, setWhere] = useState<'ici' | 'lieu'>('ici');
+  const [where, setWhere] = useState<'ici' | 'station' | 'lieu'>('ici');
+  const [stop, setStop] = useState<Stop | null>(null);
+  const [line, setLine] = useState('');
   const [query, setQuery] = useState('');
   const [place, setPlace] = useState<Place | null>(null);
   const child = reporter === 'enfant';
@@ -51,6 +55,10 @@ export default function Report() {
         if (!place) throw new Error(t('Choisis le lieu dans la liste, ou repasse sur « Ici ».'));
         ({ lat, lng } = place);
         station = place.label.slice(0, 80);
+      } else if (where === 'station') {
+        if (!stop) throw new Error(t('Choisis la station dans la liste.'));
+        ({ lat, lng } = stop);
+        station = stop.name;
       } else {
         const perm = await Location.requestForegroundPermissionsAsync();
         if (perm.status !== 'granted') throw new Error(t('La position est nécessaire pour placer le signalement sur la carte. Tu peux aussi saisir le lieu.'));
@@ -67,6 +75,7 @@ export default function Report() {
         lat,
         lng,
         station,
+        line: where === 'station' ? line.trim() || null : null,
       });
       if (error) throw error;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -75,6 +84,8 @@ export default function Report() {
       setDetails('');
       setPlace(null);
       setQuery('');
+      setStop(null);
+      setLine('');
       setWhere('ici');
       Alert.alert(t('Merci'), t('Ton signalement est en ligne, sans ton nom. Il aide les autres pendant 30 jours.'), [
         { text: t('Voir sur la carte'), onPress: () => router.navigate('/') },
@@ -121,11 +132,16 @@ export default function Report() {
           ))}
         </View>
         {!child && <Collapsible title={t('Autres incidents')} subtitle={otherSelected ? t('Choisi : {x}', { x: t(otherSelected.label) }) : undefined} initiallyOpen={!!otherSelected}>
-          <View style={styles.wrap}>
-            {OTHER_CATEGORIES.map((c) => (
-              <ChoiceCard key={c.id} label={t(c.label)} icon={c.icon} color={c.color} selected={category === c.id} onPress={() => setCategory(c.id)} />
-            ))}
-          </View>
+          {OTHER_GROUPS.map((g) => (
+            <View key={g.title} style={{ gap: 8 }}>
+              <Text style={type.caption}>{t(g.title)}</Text>
+              <View style={styles.wrap}>
+                {g.items.map((c) => (
+                  <ChoiceCard key={c.id} label={t(c.label)} icon={c.icon} color={c.color} selected={category === c.id} onPress={() => setCategory(c.id)} />
+                ))}
+              </View>
+            </View>
+          ))}
         </Collapsible>}
         {urgent && (
           <View style={styles.urgent}>
@@ -141,17 +157,23 @@ export default function Report() {
             </View>
           </View>
         )}
-        {category && <Field placeholder={t('Un détail utile ? (facultatif, sans nom)')} value={details} onChangeText={setDetails} maxLength={500} />}
+        {category && (
+          <>
+            <Field placeholder={t('Un détail utile ? (facultatif, sans nom)')} value={details} onChangeText={setDetails} maxLength={500} />
+            {category === 'pickpocket' && <Text style={type.caption}>{t('Décris l’endroit et la méthode (bousculade, faux sondage, téléphone…), pas l’origine ou l’apparence des personnes.')}</Text>}
+          </>
+        )}
       </View>
 
       {category && (
         <View style={{ gap: 12 }}>
           <Text style={type.section}>{t('3 · Où ?')}</Text>
           <Segmented
-            options={[{ id: 'ici', label: t('Ici'), icon: 'location' }, { id: 'lieu', label: t('Ailleurs'), icon: 'search' }]}
+            options={[{ id: 'ici', label: t('Ici'), icon: 'location' }, { id: 'station', label: t('Station'), icon: 'train' }, { id: 'lieu', label: t('Autre lieu'), icon: 'search' }]}
             value={where}
-            onChange={(v) => setWhere(v as 'ici' | 'lieu')}
+            onChange={setWhere}
           />
+          {where === 'station' && <StopPicker stop={stop} line={line} onStop={setStop} onLine={setLine} />}
           {where === 'lieu' && (
             <View style={{ gap: 8 }}>
               <Field icon="search" placeholder={t('Rue, gare, quartier, lieu…')} value={place ? place.label : query} onChangeText={(q) => { setQuery(q); setPlace(null); }} autoCorrect={false} />
@@ -163,8 +185,8 @@ export default function Report() {
       )}
 
       <View style={{ gap: 10 }}>
-        <Button title={t('Publier le signalement')} onPress={publish} loading={sending} disabled={!category || (where === 'lieu' && !place)} />
-        <Text style={[type.caption, { textAlign: 'center' }]}>{!category ? t('Choisis ce qui s’est passé.') : where === 'lieu' ? (place ? t('Publié à : {x}', { x: place.label }) : t('Choisis le lieu dans la liste.')) : t('Publié à ta position actuelle.')}</Text>
+        <Button title={t('Publier le signalement')} onPress={publish} loading={sending} disabled={!category || (where === 'lieu' && !place) || (where === 'station' && !stop)} />
+        <Text style={[type.caption, { textAlign: 'center' }]}>{!category ? t('Choisis ce qui s’est passé.') : where === 'lieu' ? (place ? t('Publié à : {x}', { x: place.label }) : t('Choisis le lieu dans la liste.')) : where === 'station' ? (stop ? t('Publié à : {x}', { x: [stop.name, line.trim()].filter(Boolean).join(' · ') }) : t('Choisis la station dans la liste.')) : t('Publié à ta position actuelle.')}</Text>
         <Text style={[type.caption, { textAlign: 'center' }]}>{t('Ne joins jamais de photo ou de vidéo de personnes.')}</Text>
       </View>
 

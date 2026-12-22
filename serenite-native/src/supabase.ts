@@ -39,6 +39,8 @@ export type Incident = {
   id: string;
   category: string;
   description: string | null;
+  line?: string | null;
+  station?: string | null;
   lat: number;
   lng: number;
   created_at: string;

@@ -59,6 +59,13 @@ export const ICONS = {
   exit: { ios: 'arrow.up.right.square.fill', android: 'exit_to_app' },
   sad: { ios: 'face.dashed.fill', android: 'sentiment_stressed' },
   embassy: { ios: 'building.columns.fill', android: 'account_balance' },
+  wallet: { ios: 'creditcard.fill', android: 'wallet' },
+  bus: { ios: 'bus.fill', android: 'directions_bus' },
+  tram: { ios: 'tram.fill', android: 'tram' },
+  subway: { ios: 'tram.fill.tunnel', android: 'subway' },
+  mask: { ios: 'theatermasks.fill', android: 'theater_comedy' },
+  fight: { ios: 'figure.boxing', android: 'sports_mma' },
+  block: { ios: 'nosign', android: 'block' },
   edit: { ios: 'pencil', android: 'edit' },
 } as const;
 

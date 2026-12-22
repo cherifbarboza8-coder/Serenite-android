@@ -161,7 +161,7 @@ export default function MapHome() {
       if (!i) return;
       const c = ALL_CATEGORIES.find((x) => x.id === i.category);
       const when = new Date(i.created_at).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long' });
-      setSelected({ title: c ? t(c.label) : t('Signalement'), subtitle: `${t('Signalé le {date}', { date: when })}${i.description ? ` · ${i.description}` : ''}`, point: i, color: colors.accent, icon: c?.icon ?? 'warning' });
+      setSelected({ title: c ? t(c.label) : t('Signalement'), subtitle: [[i.station, i.line].filter(Boolean).join(', '), t('Signalé le {date}', { date: when }), i.description].filter(Boolean).join(' · '), point: i, color: colors.accent, icon: c?.icon ?? 'warning' });
     }
   };
 

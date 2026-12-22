@@ -34,15 +34,39 @@ export const REPORTERS: { id: string; label: string; icon: IconName }[] = [
 export const CATEGORIES: { id: string; label: string; icon: IconName; color: string }[] = [
   { id: 'agression', label: 'Agression', icon: 'hand', color: '#8A5A3B' },
   { id: 'harcelement', label: 'Harcèlement', icon: 'eye', color: '#1E5B54' },
+  { id: 'pickpocket', label: 'Pickpockets', icon: 'wallet', color: '#8A5A3B' },
   { id: 'eclairage', label: 'Zone mal éclairée', icon: 'moon', color: '#C98A2B' },
-  { id: 'accident', label: 'Accident', icon: 'car', color: '#1E5B54' },
 ];
-export const OTHER_CATEGORIES: { id: string; label: string; icon: IconName; color: string }[] = [
-  { id: 'suivi', label: 'Quelqu’un m’a suivi(e)', icon: 'follow', color: '#C62828' },
-  { id: 'vol', label: 'Vol', icon: 'bag', color: '#8A5A3B' },
-  { id: 'suspect', label: 'Comportement suspect', icon: 'warning', color: '#C98A2B' },
-  { id: 'autre', label: 'Autre', icon: 'more', color: '#55645F' },
+// Le reste, rangé par famille.
+export const OTHER_GROUPS: { title: string; items: typeof CATEGORIES }[] = [
+  {
+    title: 'Vols et arnaques',
+    items: [
+      { id: 'arrache', label: 'Vol à l’arraché', icon: 'follow', color: '#C62828' },
+      { id: 'vol', label: 'Autre vol', icon: 'bag', color: '#8A5A3B' },
+      { id: 'arnaque', label: 'Arnaque, faux agent', icon: 'mask', color: '#C98A2B' },
+    ],
+  },
+  {
+    title: 'Violences et intimidation',
+    items: [
+      { id: 'suivi', label: 'Quelqu’un m’a suivi(e)', icon: 'follow', color: '#C62828' },
+      { id: 'frotteur', label: 'Attouchements, frotteur', icon: 'block', color: '#C62828' },
+      { id: 'exhibition', label: 'Exhibition', icon: 'eye', color: '#C62828' },
+      { id: 'insultes', label: 'Insultes, menaces', icon: 'harass', color: '#8A5A3B' },
+      { id: 'bagarre', label: 'Bagarre', icon: 'fight', color: '#C62828' },
+    ],
+  },
+  {
+    title: 'Autre',
+    items: [
+      { id: 'accident', label: 'Accident', icon: 'car', color: '#1E5B54' },
+      { id: 'suspect', label: 'Comportement suspect', icon: 'warning', color: '#C98A2B' },
+      { id: 'autre', label: 'Autre', icon: 'more', color: '#55645F' },
+    ],
+  },
 ];
+export const OTHER_CATEGORIES = OTHER_GROUPS.flatMap((g) => g.items);
 // Quand un enfant ou un ado signale : des mots à sa hauteur.
 export const CHILD_CATEGORIES: { id: string; label: string; icon: IconName; color: string }[] = [
   { id: 'suivi', label: 'Quelqu’un me suit', icon: 'follow', color: '#C62828' },
@@ -52,7 +76,7 @@ export const CHILD_CATEGORIES: { id: string; label: string; icon: IconName; colo
 ];
 export const ALL_CATEGORIES = [...CATEGORIES, ...OTHER_CATEGORIES, ...CHILD_CATEGORIES.filter((c) => c.id !== 'suivi')];
 /** Ce qui demande d'appeler les secours avant de signaler. */
-export const URGENT_CATEGORIES = ['agression', 'accident', 'vol', 'suivi', 'peur_adulte'];
+export const URGENT_CATEGORIES = ['agression', 'accident', 'arrache', 'suivi', 'frotteur', 'exhibition', 'bagarre', 'peur_adulte'];
 
 // Proches enregistrés sur le téléphone uniquement.
 export type Contact = { id: string; name: string; phone?: string; favorite?: boolean };
