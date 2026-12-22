@@ -24,3 +24,9 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
     else cancel?.onPress?.();
   };
 }
+
+// Lien d'invitation Ensemble (…/app/ensemble?code=XXXX-XXXX) : on garde le code le temps de se connecter.
+if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location.pathname.endsWith('/ensemble')) {
+  const code = new URLSearchParams(window.location.search).get('code');
+  if (code && /^[0-9a-z-]{8,12}$/i.test(code)) try { window.localStorage.setItem('serenite.parrainage', code.toUpperCase()); } catch {}
+}

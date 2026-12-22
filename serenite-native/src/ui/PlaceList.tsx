@@ -9,10 +9,10 @@ import { tap } from './kit';
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-export default function PlaceList({ query, results, status, near, onPick }: { query: string; results: Place[]; status: SearchStatus; near?: LatLng | null; onPick: (p: Place) => void }) {
+export default function PlaceList({ query, results, status, near, onPick, publicOnly }: { query: string; results: Place[]; status: SearchStatus; near?: LatLng | null; onPick: (p: Place) => void; publicOnly?: boolean }) {
   const saved = useSavedPlaces();
   const q = plain(query.trim());
-  const mine = q ? saved.filter((s) => plain(`${s.name} ${s.label}`).includes(q)) : [];
+  const mine = q && !publicOnly ? saved.filter((s) => plain(`${s.name} ${s.label}`).includes(q)) : [];
   const line = (p: Place, icon: IconName, key: string) => (
     <Pressable key={key} onPress={() => { tap(); onPick(p); }} style={styles.row} accessibilityRole="button">
       <Icon name={icon} size={20} color={colors.primary} />

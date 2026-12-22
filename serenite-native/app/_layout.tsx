@@ -72,6 +72,8 @@ function Navigator() {
           options={{ presentation: 'formSheet', sheetAllowedDetents: [0.95], sheetGrabberVisible: true, sheetCornerRadius: 28 }}
         />
         <Stack.Screen name="ensemble/[id]" options={{ headerShown: true, headerBackTitle: 'Ensemble' }} />
+        <Stack.Screen name="ensemble/parrainage" options={{ headerShown: true, headerBackTitle: 'Ensemble', title: t('Parrainage') }} />
+        <Stack.Screen name="ensemble/regles" options={{ headerShown: true, headerBackTitle: 'Ensemble', title: t('Règles et sécurité') }} />
         <Stack.Screen
           name="refuges"
           options={{ presentation: 'formSheet', sheetAllowedDetents: [0.75, 0.95], sheetGrabberVisible: true, sheetCornerRadius: 28, headerShown: true, title: t('Lieux sûrs autour de moi') }}

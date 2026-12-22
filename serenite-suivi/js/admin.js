@@ -49,18 +49,19 @@ function render(d) {
     <div class="err" id="merr"></div>
     <table><tr><th>Membre</th><th>Marraine</th><th>Depuis</th><th></th></tr>
     ${d.members.map((m) => `<tr><td><b>${esc(m.name || '—')}</b><br><span class="muted">${esc(m.email)}</span></td><td>${esc(m.sponsor || 'Admin')}</td><td>${date(m.joined_at)}</td>
-      <td>${m.status === 'active' ? `<button class="red" data-ban="${m.user_id}">Exclure</button>` : '<span class="tag">Exclue</span>'}</td></tr>`).join('') || '<tr><td class="muted">Aucune membre.</td></tr>'}
+      <td>${m.status === 'active' ? `<button class="red" data-ban="${m.user_id}">Exclure</button>` : `<div class="row"><span class="tag">${m.status === 'suspended' ? 'Suspendue' : 'Exclue'}</span><button class="ghost" data-restore="${m.user_id}">Rétablir</button>${m.status === 'suspended' ? `<button class="red" data-ban="${m.user_id}">Exclure</button>` : ''}</div>`}</td></tr>`).join('') || '<tr><td class="muted">Aucune membre.</td></tr>'}
     </table></div>
 
   <div class="card"><h2>Signalements de membres</h2>
     <table><tr><th>Date</th><th>Motif</th><th>Personne signalée</th><th>Par</th><th></th></tr>
-    ${d.reports.map((r) => `<tr><td>${date(r.created_at)}</td><td>${esc(r.reason)}</td><td>${esc(r.reported_email)}</td><td>${esc(r.reporter_email)}</td>
-      <td><button class="red" data-ban="${r.reported_id}">Exclure</button></td></tr>`).join('') || '<tr><td class="muted">Aucun signalement.</td></tr>'}
+    ${d.reports.map((r) => `<tr><td>${date(r.created_at)}</td><td>${esc(r.reason)}${r.details ? `<br><span class="muted">${esc(r.details)}</span>` : ''}${(r.evidence ?? []).length ? `<details><summary>Ses messages (${r.evidence.length})</summary>${r.evidence.map((e) => `<div class="muted">${date(e.at)} · ${esc(e.body)}</div>`).join('')}</details>` : ''}</td><td>${esc(r.reported_email)}</td><td>${esc(r.reporter_email)}</td>
+      <td>${r.status === 'open' ? `<div class="row"><button class="red" data-ban="${r.reported_id}">Exclure</button><button class="ghost" data-restore="${r.reported_id}">Sans suite</button></div>` : '<span class="tag">Traité</span>'}</td></tr>`).join('') || '<tr><td class="muted">Aucun signalement.</td></tr>'}
     </table></div>`;
 
   document.querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => act('admin_review_agent', { p_user: b.dataset.ok, p_status: 'approved' }));
   document.querySelectorAll('[data-no]').forEach((b) => b.onclick = () => act('admin_review_agent', { p_user: b.dataset.no, p_status: 'rejected' }));
   document.querySelectorAll('[data-ban]').forEach((b) => b.onclick = () => confirm('Exclure cette personne du mode Ensemble ?') && act('admin_ban_member', { p_user: b.dataset.ban }));
+  document.querySelectorAll('[data-restore]').forEach((b) => b.onclick = () => confirm('Rétablir l’accès et classer les signalements ?') && act('admin_restore_member', { p_user: b.dataset.restore }));
   $('#add').onclick = async () => {
     const { error } = await sb.rpc('admin_set_member', { p_email: $('#memail').value, p_status: 'active' });
     if (error) return $('#merr').textContent = error.message;
