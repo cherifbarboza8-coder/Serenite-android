@@ -102,7 +102,7 @@ async function sendFcm(cfg: Fcm, d: Device, m: { title: string; body: string; ur
   });
   if (r.ok) return 'ok';
   const text = await r.text();
-  if (r.status === 404 || text.includes('UNREGISTERED')) return 'gone';
+  if (r.status === 404 || text.includes('UNREGISTERED') || text.includes('not a valid FCM registration token')) return 'gone';
   throw new Error(`fcm ${r.status} ${text.slice(0, 300)}`);
 }
 
