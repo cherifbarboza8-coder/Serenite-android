@@ -43,10 +43,8 @@ check('Orl', 'Adresse de ma position'); tap(T('Fermer', 'Close'))
 b = find(T('Quartier, adresse', 'address, city')) or find('address')
 if b: adb('shell', 'input', 'tap', str((b[0]+b[2])//2), str((b[1]+b[3])//2)); time.sleep(1)
 adb('shell', 'input', 'text', 'rue%sde%sbourgogne'); check('Rue de Bourgogne', 'Rue trouvée dans la recherche'); time.sleep(2); shot('recherche')
-adb('shell', 'input', 'keyevent', '4'); time.sleep(1); tap('Rue de Bourgogne'); time.sleep(2); shot('rue-choisie')
-b = [e for e in nodes() if (e.get('text') or '') in ('Trajet', 'Trip') or (e.get('content-desc') or '') in ('Trajet', 'Trip')]
-if b:
-    v = [int(x) for x in re.findall(r'\d+', b[-1].get('bounds'))]; adb('shell', 'input', 'tap', str((v[0]+v[2])//2), str((v[1]+v[3])//2)); time.sleep(4)
+tap('45000 Orl'); time.sleep(2); shot('rue-choisie')
+adb('shell', 'input', 'tap', '540', '2230'); time.sleep(5)
 shot('trajet'); check('Orl', 'Adresse de départ affichée')
 tap(T('point de départ', 'starting point')); time.sleep(5); shot('choisir-carte'); check(T('Choisir ce lieu', 'Choose this place'), 'Écran de choix ouvert')
 adb('shell', 'input', 'swipe', '540', '1100', '700', '900', '600'); time.sleep(5); shot('carte-deplacee')
