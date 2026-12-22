@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { adminStats, cancelInvite, CARS, createInvite, Departure, departures, Invite, invites, inviteText, join, Me, me as loadMe, modeIcon, prettyCode, timeLabel } from '../../src/ensemble';
 import { t } from '../../src/i18n';
+import { status as pushStatus } from '../../src/push';
 import { useSession } from '../../src/session';
 import { colors, font, radius, shadow, type } from '../../src/theme';
 import Icon from '../../src/ui/Icon';
@@ -100,6 +101,7 @@ function Admin({ ready }: { ready: boolean }) {
             <Stat n={stats?.departures} label={t('Départs à venir')} />
             <Stat n={stats?.reports} label={t('Signalements')} alert={!!stats?.reports} />
           </View>
+          <Group><Row icon="bell" title={t('Me prévenir des signalements')} subtitle={t('Une alerte dès qu’une membre est signalée')} onPress={() => router.push('/ensemble/alertes?admin=1')} /></Group>
           <InviteForm founder onDone={load} title={t('Inviter une première marraine')} text={t('Une femme que tu connais et en qui tu as confiance. Elle pourra parrainer tout de suite.')} />
           <InviteList list={list} onChange={load} />
           <Text style={type.caption}>{t('Pour examiner un signalement ou exclure une membre : sereniteapp.com/admin')}</Text>
@@ -192,6 +194,9 @@ function Point({ icon, text }: { icon: any; text: string }) {
 
 /* ---------- Espace des membres ---------- */
 function Home({ list, preview }: { list: Departure[]; preview?: boolean }) {
+  const [alerts, setAlerts] = useState(true);
+  useFocusEffect(useCallback(() => { if (preview) setAlerts(false); else pushStatus().then((s) => setAlerts(s === 'on' || s === 'unsupported')).catch(() => {}); }, [preview]));
+  const toAlerts = () => router.push(preview ? '/ensemble/alertes?apercu=1' : '/ensemble/alertes');
   const [q, setQ] = useState('');
   const mine = list.filter((g) => g.joined);
   const words = plain(q.trim()).split(/\s+/).filter(Boolean);
@@ -202,6 +207,7 @@ function Home({ list, preview }: { list: Departure[]; preview?: boolean }) {
   return (
     <View style={{ gap: 20 }}>
       <Button title={t('Proposer un départ')} icon="plus" onPress={() => router.push(preview ? '/ensemble/nouveau?apercu=1' : '/ensemble/nouveau')} />
+      {!alerts && <Button title={t('Me prévenir des départs')} icon="bell" variant="tonal" onPress={toAlerts} />}
       {mine.length > 0 && (
         <View style={{ gap: 10 }}>
           <Text style={type.section}>{t('Mes départs')}</Text>
@@ -217,6 +223,7 @@ function Home({ list, preview }: { list: Departure[]; preview?: boolean }) {
       </View>
       <Group>
         <Row icon="heart" iconBg="#F1E9FB" iconColor="#7A4FC0" title={t('Parrainer une amie')} subtitle={t('Tes invitations et tes filleules')} onPress={() => (preview ? Alert.alert(t('Aperçu'), t('Dans cet écran, une membre crée jusqu’à 3 codes et suit ses filleules. Pour toi, c’est l’onglet « Gérer ».')) : router.push('/ensemble/parrainage'))} />
+        {alerts && <Row icon="bell" title={t('Alertes')} subtitle={t('Départs et messages sur cet appareil')} onPress={toAlerts} />}
         <Row icon="shield" title={t('Règles et sécurité')} subtitle={t('Règles, membres bloquées, quitter Ensemble')} onPress={() => router.push(preview ? '/ensemble/regles' : '/ensemble/regles?membre=1')} />
       </Group>
     </View>

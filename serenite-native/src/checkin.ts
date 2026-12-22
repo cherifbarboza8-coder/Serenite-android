@@ -2,11 +2,16 @@ import { t } from './i18n';
 // Rappel « Bien arrivé·e ? » : notification locale à l'heure prévue d'arrivée.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
+import { viewed } from './pushState';
 
 const KEY = 'serenite.rappel';
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldPlaySound: true, shouldSetBadge: false, shouldShowBanner: true, shouldShowList: true }),
+  handleNotification: async (n) => {
+    // La discussion est déjà à l'écran : pas besoin de l'annoncer.
+    const open = !!viewed.url && n.request.content.data?.url === viewed.url;
+    return { shouldPlaySound: !open, shouldSetBadge: false, shouldShowBanner: !open, shouldShowList: !open };
+  },
 });
 
 export async function scheduleCheckin(minutes: number) {

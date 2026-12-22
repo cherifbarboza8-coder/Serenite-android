@@ -1,9 +1,10 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { block, cancelDeparture, CARS, Departure, departure, joinDeparture, leaveDeparture, Message, messages, modeIcon, people, Person, report, send, setState, State, timeLabel } from '../../src/ensemble';
 import { isDemo } from '../../src/ensembleDemo';
+import { viewed } from '../../src/pushState';
 import { forget, remind } from '../../src/ensembleRappels';
 import { mapsLink } from '../../src/geo';
 import { t } from '../../src/i18n';
@@ -48,6 +49,9 @@ export default function DepartureScreen() {
     const timer = setInterval(load, 6000);
     return () => clearInterval(timer);
   }, [load]);
+
+  // Pas d'alerte pour la discussion déjà ouverte.
+  useFocusEffect(useCallback(() => { viewed.url = `/ensemble/${id}`; return () => { viewed.url = null; }; }, [id]));
 
   const run = async (job: () => Promise<unknown>, title: string) => {
     setBusy(true);

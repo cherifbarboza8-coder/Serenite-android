@@ -20,7 +20,7 @@ export async function remind(g: { id: string; line: string; station: string; dep
   const ids: string[] = [];
   for (const x of plan)
     ids.push(await Notifications.scheduleNotificationAsync({
-      content: { title: x.title, body: x.body },
+      content: { title: x.title, body: x.body, data: { url: `/ensemble/${g.id}` } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(x.when) },
     }));
   await AsyncStorage.setItem(key(g.id), JSON.stringify(ids));

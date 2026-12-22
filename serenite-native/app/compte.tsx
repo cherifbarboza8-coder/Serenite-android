@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Lang, setLang, t, useLang } from '../src/i18n';
 import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PRIVACY_URL } from '../src/config';
+import { forgetDevice } from '../src/push';
 import { useSession } from '../src/session';
 import { supabase } from '../src/supabase';
 import { colors, font, type } from '../src/theme';
@@ -26,7 +27,7 @@ export default function Account() {
   const logout = () =>
     Alert.alert(t('Se déconnecter ?'), undefined, [
       { text: t('Annuler'), style: 'cancel' },
-      { text: t('Se déconnecter'), onPress: async () => { await endTrip('stopped').catch(() => {}); await supabase.auth.signOut(); } },
+      { text: t('Se déconnecter'), onPress: async () => { await endTrip('stopped').catch(() => {}); await forgetDevice(); await supabase.auth.signOut(); } },
     ]);
 
   const remove = () =>
@@ -39,6 +40,7 @@ export default function Account() {
           await endTrip('stopped').catch(() => {});
           const { error } = await supabase.rpc('delete_my_account');
           if (error) return Alert.alert(t('Suppression impossible'), error.message);
+          await forgetDevice();
           await supabase.auth.signOut();
         },
       },
@@ -69,7 +71,7 @@ export default function Account() {
       <Group>
         <Row icon="trash" iconBg={colors.dangerSoft} iconColor={colors.danger} title={t('Supprimer mon compte')} destructive onPress={remove} />
       </Group>
-      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 5.7.0</Text>
+      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 5.8.0</Text>
     </ScrollView>
   );
 }

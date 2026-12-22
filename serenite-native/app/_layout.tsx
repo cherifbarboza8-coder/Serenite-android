@@ -1,10 +1,11 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { ReactNode, useEffect } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { t, useLang } from '../src/i18n';
+import { listen, refresh } from '../src/push';
 import { SessionProvider, useSession } from '../src/session';
 import { colors, font } from '../src/theme';
 
@@ -40,6 +41,10 @@ function Navigator() {
     if (session !== undefined) SplashScreen.hideAsync().catch(() => {});
   }, [session]);
   const lang = useLang();
+  const user = session?.user.id;
+  // Alertes : jeton tenu à jour, et ouverture du bon départ quand on touche une alerte.
+  useEffect(() => { if (user) refresh().catch(() => {}); }, [user, lang]);
+  useEffect(() => (user ? listen((url) => router.push(url as any)) : undefined), [user, lang]);
   if (session === undefined) return null;
   const signedIn = !!session;
 
@@ -73,6 +78,7 @@ function Navigator() {
         />
         <Stack.Screen name="ensemble/[id]" options={{ headerShown: true, headerBackTitle: 'Ensemble' }} />
         <Stack.Screen name="ensemble/parrainage" options={{ headerShown: true, headerBackTitle: 'Ensemble', title: t('Parrainage') }} />
+        <Stack.Screen name="ensemble/alertes" options={{ headerShown: true, headerBackTitle: 'Ensemble', title: t('Alertes') }} />
         <Stack.Screen name="ensemble/regles" options={{ headerShown: true, headerBackTitle: 'Ensemble', title: t('Règles et sécurité') }} />
         <Stack.Screen
           name="refuges"

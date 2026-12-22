@@ -2,7 +2,7 @@
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CARS, create, Mode, MODES, onRails } from '../../src/ensemble';
 import { remind } from '../../src/ensembleRappels';
@@ -39,6 +39,7 @@ export default function NewDeparture() {
   const [station, setStation] = useState('');
   const [spot, setSpot] = useState<LatLng | null>(null);
   const [typing, setTyping] = useState(false);
+  const typed = useRef(false);
   const [direction, setDirection] = useState('');
   const [inMin, setInMin] = useState<number | null>(10);
   const [hour, setHour] = useState('');
@@ -59,7 +60,7 @@ export default function NewDeparture() {
       setNear(p);
       const found = await fetchNearbyLines(p);
       setLines(found.map((f) => f.line));
-      if (found[0]?.station) setStation((s) => s || found[0].station!);
+      if (found[0]?.station && !typed.current) { setStation(found[0].station); setSpot(found[0].spot ?? null); }
     })().catch(() => {});
   }, []);
 
@@ -101,7 +102,7 @@ export default function NewDeparture() {
 
         <View style={styles.block}>
           <Text style={type.section}>{t('D’où, vers où ?')}</Text>
-          <Field icon="pin" placeholder={free ? t('Lieu public de départ') : t('Gare ou station de départ')} value={station} onChangeText={(v) => { setStation(v); setSpot(null); setTyping(true); }} maxLength={80} autoCorrect={false} />
+          <Field icon="pin" placeholder={free ? t('Lieu public de départ') : t('Gare ou station de départ')} value={station} onChangeText={(v) => { typed.current = true; setStation(v); setSpot(null); setTyping(true); }} maxLength={80} autoCorrect={false} />
           {typing && station.trim().length > 2 && (
             <PlaceList query={station} results={results.slice(0, 4)} status={status} near={near} publicOnly onPick={(p) => { setStation(p.label.slice(0, 80)); setSpot({ lat: p.lat, lng: p.lng }); setTyping(false); }} />
           )}
