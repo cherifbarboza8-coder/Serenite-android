@@ -29,7 +29,7 @@ export default function AlertsScreen() {
     status().then(setState).catch(() => setState('unsupported'));
     if (!admin) loadAlerts().then((v) => { saved.current = v; setA(v); }).catch(() => setOffline(true));
   };
-  useEffect(load, []);
+  useEffect(() => { setState(null); setA(null); load(); }, [admin, apercu]);
 
   const change = async (patch: Partial<Alerts>) => {
     if (!a) return;
