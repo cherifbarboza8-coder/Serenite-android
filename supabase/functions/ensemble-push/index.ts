@@ -69,7 +69,8 @@ async function googleToken(cfg: Fcm): Promise<string> {
     .setIssuer(ISSUER).setSubject('ensemble-push').setAudience(`https://iam.googleapis.com/${cfg.provider}`)
     .setIssuedAt().setExpirationTime('10m')
     .sign(await importJWK(k.priv, 'RS256'));
-  const scope = cfg.account ? 'https://www.googleapis.com/auth/cloud-platform' : 'https://www.googleapis.com/auth/firebase.messaging';
+  // Portée large, mais les droits réels se limitent au rôle accordé dans Google : envoyer des notifications.
+  const scope = 'https://www.googleapis.com/auth/cloud-platform';
   const r = await fetch('https://sts.googleapis.com/v1/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
