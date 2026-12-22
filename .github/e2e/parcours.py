@@ -58,10 +58,15 @@ adb('shell', 'input', 'keyevent', '4'); time.sleep(3)
 # Alertes : l'écran d'une membre (aperçu), puis l'activation réelle auprès de Firebase (jeton non enregistré en test).
 tap(T('Me prévenir des départs', 'Alert me about departures')); time.sleep(2); check(T('Quels départs', 'Which departures'), 'Alertes : réglages (aperçu)'); shot('alertes')
 adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', "'serenite:///ensemble/alertes?admin=1'", P); time.sleep(4)
-b = find(T('Alertes sur ce téléphone', 'Alerts on this phone'))
-if b: adb('shell', 'input', 'tap', '930', str((b[1]+b[3])//2 + 25))
+sw = [e for e in nodes() if 'Switch' in (e.get('class') or '') or e.get('checkable') == 'true']
+print('interrupteurs', [(e.get('class'), e.get('bounds'), e.get('checked'), e.get('enabled')) for e in sw], flush=True)
+adb('logcat', '-c')
+if sw:
+    v = [int(x) for x in re.findall(r'\d+', sw[-1].get('bounds'))]
+    adb('shell', 'input', 'tap', str((v[0]+v[2])//2), str((v[1]+v[3])//2))
+time.sleep(1.5); shot('alertes-touche')
 check(T('alerte de test', 'test alert'), 'Alertes : Firebase répond', 40); shot('alertes-firebase')
 log = adb('logcat', '-d', out=True).decode(errors='ignore')
-open('captures/journal.txt', 'w').write('\n'.join(l for l in log.splitlines() if re.search(r'FATAL|ReactNativeJS|Google Maps Android API|Authorization failure|serenite', l))[-20000:])
+open('captures/journal.txt', 'w').write('\n'.join(l for l in log.splitlines() if re.search(r'FATAL|ReactNativeJS|Google Maps Android API|Authorization failure|Firebase|FirebaseMessaging|FIS_|expo.modules.notif|serenite', l) and 'AccessibilityNodeInfo' not in l)[-20000:])
 if 'Process: ' + P in log: fails.append('plantage')
 print('BILAN', fails or 'tout est bon'); sys.exit(1 if fails else 0)
