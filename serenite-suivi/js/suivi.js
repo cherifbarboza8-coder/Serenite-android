@@ -3,7 +3,7 @@ var SUPABASE_URL = 'https://rnrfenhyrxppzfuaptaj.supabase.co';
   var token = (location.pathname.split('/suivi/')[1] || new URLSearchParams(location.search).get('t') || '').replace(/[^a-f0-9]/gi, '');
 
   var map = L.map('map', { zoomControl:false }).setView([46.6, 2.4], 5);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom:19, subdomains:'abcd', attribution:'© OpenStreetMap © CARTO' }).addTo(map);
+  window.fondCarte(map);
   var meM = null, destM = null, line = null, first = true;
   var $ = function (id) { return document.getElementById(id); };
 

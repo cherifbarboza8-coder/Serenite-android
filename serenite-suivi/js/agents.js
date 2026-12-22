@@ -67,7 +67,7 @@ async function dashboard(agent) {
     </div>
     <div id="map"></div></div>`;
   map = L.map('map').setView([48.8566, 2.3522], 11);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(map);
+  window.fondCarte(map);
   layer = L.layerGroup().addTo(map);
   document.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => { period = +b.dataset.p; document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('on', x === b)); refresh(); });
   refresh(true);

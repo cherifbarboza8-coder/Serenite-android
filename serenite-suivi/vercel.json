@@ -16,7 +16,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://tiles.openfreemap.org https://*.basemaps.cartocdn.com; connect-src 'self' https://rnrfenhyrxppzfuaptaj.supabase.co wss://rnrfenhyrxppzfuaptaj.supabase.co https://tiles.openfreemap.org https://photon.komoot.io https://data.geopf.fr https://geocoding-api.open-meteo.com https://overpass-api.de https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; child-src 'self' blob:; manifest-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://tiles.openfreemap.org https://tile.openstreetmap.org; connect-src 'self' https://rnrfenhyrxppzfuaptaj.supabase.co wss://rnrfenhyrxppzfuaptaj.supabase.co https://tiles.openfreemap.org https://photon.komoot.io https://data.geopf.fr https://geocoding-api.open-meteo.com https://overpass-api.de https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self' blob:; child-src 'self' blob:; manifest-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
         },
         {
           "key": "Strict-Transport-Security",
