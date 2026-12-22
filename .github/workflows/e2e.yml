@@ -3,7 +3,7 @@ on:
   workflow_dispatch: {}
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/e2e.yml', '.github/e2e/**']
+    paths: ['.github/workflows/e2e.yml', '.github/e2e/parcours.py']
 permissions: {contents: read}
 jobs:
   parcours:

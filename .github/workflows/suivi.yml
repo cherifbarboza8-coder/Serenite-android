@@ -1,0 +1,18 @@
+name: Page de suivi en production
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/suivi.yml', '.github/e2e/suivi.py']
+permissions: {contents: read}
+jobs:
+  suivi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install --break-system-packages playwright && playwright install --with-deps chromium && python3 .github/e2e/suivi.py
+      - run: |
+          cd captures && git init -q -b e2e-suivi && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -qm "Captures suivi" && git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" e2e-suivi
