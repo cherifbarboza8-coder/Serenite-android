@@ -21,7 +21,8 @@ print('modes', Counter(g['mode'] for g in gares)); print('lignes', sorted({g['re
 KIND = lambda m: 'metro' if 'METRO' in m.upper() else 'tram' if 'TRAM' in m.upper() else 'train'
 def label(g):
     r = g['res_com']; m = re.match(r'(METRO|TRAM|RER|TRAIN)\s+(.+)', r, re.I)
-    if not m: return r.title().replace('Cdg', 'CDG').replace('Val', 'VAL'), r.title()[:10]
+    if r.startswith('TER'): return 'TER', 'TER'
+    if not m: return {'CABLE 1': ('Câble C1', 'C1'), 'CDGVAL': ('CDGVAL', 'CDGVAL'), 'ORLYVAL': ('Orlyval', 'Orlyval'), 'FUNICULAIRE MONTMARTRE': ('Funiculaire', 'Funiculaire')}.get(r, (r.title(), r.title()[:12]))
     k, n = m.group(1).upper(), m.group(2).strip()
     if k == 'METRO': n = n.lower().replace('bis', 'bis'); return f'Métro {n}', n
     if k == 'TRAM': n = n.upper().replace('A', 'a').replace('B', 'b'); return f'Tram T{n}', f'T{n}'
@@ -35,6 +36,12 @@ def line(g):
     return idx[full]
 groups = defaultdict(list)
 for g in gares: groups[(g['id_ref_zdc'], plain(g['nom_gares']))].append(g)
+ABR = [(r'\br\.\s*', 'rue '), (r'\bpl\.\s*', 'place '), (r'\bav\.\s*', 'avenue '), (r'\b(bd|bld|bvd|boul)\b\.?\s*', 'boulevard '), (r'\bsq\.\s*', 'square '), (r'\ball\.\s*', 'allée '), (r'\bimp\.\s*', 'impasse '), (r'\bpass\.\s*', 'passage '), (r'\bch\.\s*', 'chemin '), (r'\brte\b\.?\s*', 'route '), (r'\bFbg\b\.?', 'Faubourg'), (r'\bPte\b\.?', 'Porte'), (r'\bGal\b\.?', 'Général'), (r'\bMal\b\.?', 'Maréchal')]
+def full(n):
+    for a, b in ABR: n = re.sub(a, b, n)
+    n = re.sub(r'\s+', ' ', n).strip(); return n[:1].upper() + n[1:]
+def cut(t, m):
+    t = re.sub(r'\s+', ' ', t).strip(' .'); t = t if len(t) <= m else t[:m].rsplit(' ', 1)[0] + '…'; return t[:1].upper() + t[1:]
 def rank(i): l = lines[i]; return ({'metro': 0, 'train': 1, 'tram': 2}[l[2]], [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', l[1]) if x] and [(0, int(x), '') if x.isdigit() else (1, 0, x) for x in re.split(r'(\d+)', l[1]) if x])
 st = []
 for (zdc, _), gs in groups.items():
@@ -47,7 +54,7 @@ for (zdc, _), gs in groups.items():
             n = (a['accname'] or '').strip(); num = str(a['accshortname'] or '').strip()
             if num in ('0', 'None'): num = ''
             if re.fullmatch(r'(entr[ée]e|sortie|acc[èe]s)?[\s/\-]*(entr[ée]e|sortie|acc[èe]s)?', n, re.I): n = ''
-            if n: ex[(num, plain(n))] = [num, n[:70]]
+            if n: n = full(n); ex[(num, plain(n))] = [num, n[:70]]
     ex = sorted(ex.values(), key=lambda e: (e[0] == '', int(e[0]) if e[0].isdigit() else 999, e[0], e[1]))
     st.append({'n': gs[0]['nom_gares'], 'c': towns.get(str(zdc)) or '', 'p': p, 'l': sorted({line(g) for g in gs}, key=lambda i: 0), 'e': ex})
 # Même nom, tout près, deux pôles différents : une seule fiche.
@@ -63,13 +70,14 @@ for t in wc:
     c = [o for o in out if plain(o['n']) == name] or [o for o in out if g and dist(o['p'], (g['lat'], g['lon'])) < 300 and (name in plain(o['n']) or plain(o['n']) in name)]
     if not c: miss.append(t['station']); continue
     o = min(c, key=lambda o: dist(o['p'], (g['lat'], g['lon']))) if g else c[0]
-    loc = (t.get('localisation') or '').strip(); o.setdefault('w', []).append([loc[:90], (t.get('tarif_gratuit_payant') or '').lower(), 1 if t.get('accessibilite_pmr_totale') == 'oui' else 0])
+    loc = (t.get('localisation') or '').strip(); o.setdefault('w', []).append([cut(loc, 140), (t.get('tarif_gratuit_payant') or '').lower(), 1 if t.get('accessibilite_pmr_totale') == 'oui' else 0])
 for o in out: o['l'].sort(key=rank)
 out.sort(key=lambda o: plain(o['n']))
 rows = [[o['n'], o['c'], round(o['p'][0], 5), round(o['p'][1], 5), o['l'], o['e']] + ([o['w']] if o.get('w') else []) for o in out]
 os.makedirs('sortie', exist_ok=True)
 json.dump({'maj': __import__('datetime').date.today().isoformat(), 'lignes': lines, 'stations': rows}, open('sortie/idf.json', 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 print('stations', len(rows), 'octets', os.path.getsize('sortie/idf.json'), 'avec sorties', sum(bool(r[5]) for r in rows), 'toilettes', sum(len(r) > 6 for r in rows), 'non rattachées', miss)
+print('abréviations restantes', sorted({e[1] for r in rows for e in r[5] if re.search(r'\b\w{1,4}\.', e[1])})[:60])
 print('sans ville', [r[0] for r in rows if not r[1]][:20]); print('lignes', [l[0] + ' ' + l[3] + '/' + l[4] for l in lines])
 for n in ('République', 'Châtelet', 'Porte de Vincennes', 'Auber', 'Gare du Nord'): print([r for r in rows if r[0] == n])
 assert len(rows) > 900 and any(r[0] == 'République' and [lines[i][1] for i in r[4]] == ['3', '5', '8', '9', '11'] for r in rows)
