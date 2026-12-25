@@ -1,0 +1,16 @@
+name: Données des stations
+# Télécharge les données ouvertes (Île-de-France Mobilités, RATP) et prépare la liste embarquée dans l'appli.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/app-native]
+    paths: ['.github/stations/**', '.github/workflows/stations.yml']
+permissions:
+  contents: write
+jobs:
+  stations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/stations/explore.py
