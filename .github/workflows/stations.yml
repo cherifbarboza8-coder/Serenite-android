@@ -12,5 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - run: python3 .github/stations/explore.py
+      - uses: actions/checkout@v5
+      - run: python3 .github/stations/construire.py
+      - name: Garder le résultat (branche donnees-stations)
+        run: |
+          cd sortie && git init -q -b donnees-stations
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -qm "Stations $(date +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" donnees-stations
