@@ -43,16 +43,16 @@ export default function StopPicker({ stop, line, onStop, onLine }: { stop: Stop 
     return (
       <View style={{ gap: 12 }}>
         <View style={styles.chosen}>
-          <Icon name={kindIcon(stop)} size={22} color={colors.primary} />
+          <View style={styles.disc}><Icon name={kindIcon(stop)} size={22} color={colors.primary} /></View>
           <View style={{ flex: 1 }}>
             <Text style={type.heading}>{stop.name}</Text>
             <Text style={type.caption}>{[kindNames(stop), stop.city].filter(Boolean).join(' · ')}</Text>
           </View>
           <Pressable onPress={() => { tap(); onStop(null); onLine(''); }} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Changer de station')}><Icon name="close" size={16} color={colors.textMuted} /></Pressable>
         </View>
-        <Text style={type.caption}>{t('Quelle ligne ? (facultatif)')}</Text>
+        <Text style={type.section}>{t('Quelle ligne ? (facultatif)')}</Text>
         {lines === null ? <ActivityIndicator color={colors.primary} /> : lines.length > 0 && <View style={styles.wrap}>{lines.map((l) => <Chip key={l} label={l} selected={line === l} onPress={() => onLine(line === l ? '' : l)} />)}</View>}
-        {lines !== null && <Field icon="edit" placeholder={t('Ou écris la ligne : Métro 13, Bus 38…')} value={lines.includes(line) ? '' : line} onChangeText={onLine} maxLength={60} autoCorrect={false} />}
+        {lines !== null && (stop.sid == null || lines.length === 0) && <Field icon="edit" placeholder={t('Ou écris la ligne : Métro 13, Bus 38…')} value={lines.includes(line) ? '' : line} onChangeText={onLine} maxLength={60} autoCorrect={false} />}
       </View>
     );
 
@@ -68,7 +68,7 @@ export default function StopPicker({ stop, line, onStop, onLine }: { stop: Stop 
           {!typed && <Text style={[type.caption, { paddingHorizontal: 14, paddingTop: 12 }]}>{t('Près de toi')}</Text>}
           {shown.map((s, i) => (
             <Pressable key={`${s.lat},${s.lng},${i}`} onPress={() => { tap(); onStop(s); }} style={styles.row} accessibilityRole="button">
-              <Icon name={kindIcon(s)} size={20} color={colors.primary} />
+              <View style={styles.disc}><Icon name={kindIcon(s)} size={21} color={colors.primary} /></View>
               <View style={{ flex: 1 }}>
                 <Text style={type.heading} numberOfLines={1}>{s.name}</Text>
                 <Text style={type.caption} numberOfLines={1}>{[kindNames(s), s.city, near && formatDistance(distanceM(near, s))].filter(Boolean).join(' · ')}</Text>
@@ -88,5 +88,6 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   list: { backgroundColor: colors.surface, borderRadius: radius.m, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
-  chosen: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: radius.m, borderWidth: 1.5, borderColor: colors.primary, padding: 14 },
+  chosen: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: radius.m, padding: 14 },
+  disc: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
 });

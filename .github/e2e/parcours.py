@@ -60,20 +60,33 @@ adb('shell', 'input', 'keyevent', '4'); time.sleep(3)
 # Alertes : l'écran d'une membre (aperçu), puis l'activation réelle auprès de Firebase (jeton non enregistré en test).
 tap(T('Me prévenir des départs', 'Alert me about departures')); time.sleep(2); check(T('Quels départs', 'Which departures'), 'Alertes : réglages (aperçu)'); shot('alertes')
 adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', "'serenite:///ensemble/alertes?admin=1'", P); time.sleep(4)
-sw = [e for e in nodes() if 'Switch' in (e.get('class') or '') or e.get('checkable') == 'true']
+check(T('Dès qu’une membre est signalée', 'As soon as a member is reported'), 'Alertes : écran administrateur', 15); time.sleep(2)
+switches = lambda: [e for e in nodes() if 'Switch' in (e.get('class') or '') or e.get('checkable') == 'true']
+sw = switches()
 print('interrupteurs', [(e.get('class'), e.get('bounds'), e.get('checked'), e.get('enabled')) for e in sw], flush=True)
 adb('logcat', '-c')
-if sw:
+if sw and sw[-1].get('checked') == 'false':
     v = [int(x) for x in re.findall(r'\d+', sw[-1].get('bounds'))]
     adb('shell', 'input', 'tap', str((v[0]+v[2])//2), str((v[1]+v[3])//2))
-time.sleep(1.5); shot('alertes-touche')
 check(T('alerte de test', 'test alert'), 'Alertes : Firebase répond', 40); shot('alertes-firebase')
-# Signaler : pickpockets, dans une station trouvée par son nom (vraies données officielles).
-adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', "'serenite:///signaler'", P); time.sleep(4)
-tap('Pickpockets'); adb('shell', 'input', 'swipe', '540', '1700', '540', '700', '400'); time.sleep(1); shot('signaler')
-tap('Station'); time.sleep(8); adb('shell', 'input', 'swipe', '540', '1700', '540', '1100', '400'); time.sleep(1); shot('stations-proches'); check(T('Près de toi', 'Near you'), 'Signaler : stations proches', 20)
-tap(T('Nom de la station', 'Station or stop name')); adb('shell', 'input', 'text', 'chatelet'); check('telet', 'Signaler : station trouvée', 25); time.sleep(4); shot('station-cherchee')
-adb('shell', 'input', 'keyevent', '4'); time.sleep(1); tap('Châtelet'); time.sleep(8); shot('station-choisie'); check(T('Quelle ligne', 'Which line'), 'Signaler : choix de la ligne')
+def openp(path, wait=4): adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', f"'serenite:///{path}'", P); time.sleep(wait)
+swipe = lambda: (adb('shell', 'input', 'swipe', '540', '1700', '540', '800', '400'), time.sleep(1))
+# Signaler : une seule question, puis la victime est guidée selon son profil.
+openp('signaler'); shot('signaler'); check(T('Je suis témoin', 'I’m a witness'), 'Signaler : la question de départ'); check('France', 'Pays reconnu')
+tap(T('Ça m’arrive à moi', 'happening to me')); shot('profil'); check(T('Pour mieux t’aider', 'To help you better'), 'Profil demandé')
+tap(T('Femme', 'Woman')); shot('victime'); check(T('Faux appel', 'Fake call'), 'Victime : aide immédiate'); check(T('On me suit', 'being followed'), 'Victime : choix adaptés')
+tap(T('On me suit', 'being followed')); shot('publier'); check(T('Publier le signalement', 'Publish report'), 'Publier depuis ma position')
+tap('Station'); check(T('Près de toi', 'Near you'), 'Stations proches', 25); shot('stations-proches')
+tap(T('Nom de la station', 'Station or stop name')); adb('shell', 'input', 'text', 'republique'); time.sleep(5)
+adb('shell', 'input', 'keyevent', '4'); time.sleep(1); shot('station-cherchee'); check('Paris 10', 'Station embarquée trouvée', 15)
+tap('Paris 10'); time.sleep(2); check(T('Métro 11', 'Métro 11'), 'Lignes affichées tout de suite'); tap('Métro 9'); shot('station-choisie')
+openp('signalement/temoin'); shot('temoin'); check('Pickpockets', 'Témoin : mode général')
+openp('stations'); shot('stations'); tap(T('Nom de la station', 'Station name')); adb('shell', 'input', 'text', 'republique'); time.sleep(2); adb('shell', 'input', 'keyevent', '4'); time.sleep(1)
+tap('Paris 10'); time.sleep(3); shot('fiche-station'); check('3117', 'Fiche : 3117'); check(T('Sorties', 'Exits'), 'Fiche : sorties')
+tap(T('Sorties', 'Exits')); time.sleep(2); shot('sorties'); check('Faubourg du Temple', 'Sorties avec leur rue')
+openp('objet?mode=vole'); shot('objet-vole'); check('android.com/find', 'Objet volé : étapes')
+openp('objet'); shot('objet-perdu')
+openp('aide'); swipe(); shot('aide')
 log = adb('logcat', '-d', out=True).decode(errors='ignore')
 open('captures/journal.txt', 'w').write('\n'.join(l for l in log.splitlines() if re.search(r'FATAL|ReactNativeJS|Google Maps Android API|Authorization failure|Firebase|FirebaseMessaging|FIS_|expo.modules.notif|serenite', l) and 'AccessibilityNodeInfo' not in l)[-20000:])
 if 'Process: ' + P in log: fails.append('plantage')

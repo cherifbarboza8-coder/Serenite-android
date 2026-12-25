@@ -2,6 +2,8 @@ import SegmentedControlBase from '@react-native-segmented-control/segmented-cont
 import * as Haptics from 'expo-haptics';
 import React, { ReactNode, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font, radius, shadow, type } from '../theme';
 import Icon, { IconName } from './Icon';
 
@@ -62,11 +64,18 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
 }
 
 export function Field(props: TextInputProps & { icon?: IconName }) {
-  const { icon, style, ...rest } = props;
+  const { icon, style, onFocus, onBlur, ...rest } = props;
+  const [on, setOn] = useState(false);
   return (
-    <View style={styles.field}>
-      {icon && <Icon name={icon} size={18} color={colors.textFaint} />}
-      <TextInput placeholderTextColor={colors.textFaint} style={[styles.input, style]} {...rest} />
+    <View style={[styles.field, on && { borderColor: colors.primary }]}>
+      {icon && <Icon name={icon} size={18} color={colors.textMuted} />}
+      <TextInput
+        placeholderTextColor={colors.textFaint}
+        onFocus={(e) => { setOn(true); onFocus?.(e); }}
+        onBlur={(e) => { setOn(false); onBlur?.(e); }}
+        style={[styles.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as any), style]}
+        {...rest}
+      />
     </View>
   );
 }
@@ -89,13 +98,13 @@ export function Row({ icon, iconBg = colors.primarySoft, iconColor = colors.prim
       style={({ pressed }) => [styles.row, pressed && Platform.OS === 'ios' && { backgroundColor: colors.surfaceAlt }]}
     >
       <View style={[styles.rowIcon, { backgroundColor: iconBg }]}>
-        <Icon name={icon} size={18} color={iconColor} />
+        <Icon name={icon} size={21} color={iconColor} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[type.heading, { fontSize: 16 }, destructive && { color: colors.danger }]}>{title}</Text>
         {subtitle ? <Text style={type.caption}>{subtitle}</Text> : null}
       </View>
-      {right ?? (onPress ? <Icon name="chevron" size={14} color={colors.textFaint} /> : null)}
+      {right ?? (onPress ? <Icon name="chevron" size={16} color={colors.textFaint} /> : null)}
     </Pressable>
   );
 }
@@ -131,13 +140,13 @@ const styles = StyleSheet.create({
   btn: { minHeight: 58, borderRadius: radius.pill, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   card: { backgroundColor: colors.surface, borderRadius: radius.l, padding: 20, gap: 14, ...shadow },
-  field: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: radius.m, paddingHorizontal: 16, minHeight: 56, borderWidth: 1, borderColor: colors.separator },
-  input: { flex: 1, ...font.body, fontSize: 17, color: colors.text, paddingVertical: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14, minHeight: 60 },
-  rowIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  field: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: radius.m, paddingHorizontal: 16, minHeight: 56, borderWidth: 2, borderColor: 'transparent' },
+  input: { flex: 1, minWidth: 0, ...font.body, fontSize: 17, color: colors.text, paddingVertical: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14, minHeight: 66 },
+  rowIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   group: { backgroundColor: colors.surface, borderRadius: radius.m, overflow: 'hidden' },
-  groupTitle: { ...type.caption, textTransform: 'uppercase', letterSpacing: 0.6, marginLeft: 16 },
-  sep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: 64 },
+  groupTitle: { ...type.section, marginLeft: 4 },
+  sep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: 72 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill },
   dot: { width: 7, height: 7, borderRadius: 4 },
 });
@@ -160,8 +169,8 @@ export function Chip({ label, icon, selected, onPress, iconColor }: { label: str
 /** Carte de choix avec icône (incidents, transports). */
 export function ChoiceCard({ label, icon, color, selected, onPress }: { label: string; icon: IconName; color: string; selected?: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={() => { tap(); onPress(); }} accessibilityState={{ selected }} style={[chip.card, selected && { borderColor: colors.primary, backgroundColor: colors.primaryTint }]}>
-      <Icon name={icon} size={26} color={color} />
+    <Pressable onPress={() => { tap(); onPress(); }} accessibilityState={{ selected }} style={[chip.card, selected && { backgroundColor: colors.primarySoft }]}>
+      <Icon name={icon} size={30} color={color} duo />
       <Text style={[chip.cardText]} numberOfLines={2}>{label}</Text>
     </Pressable>
   );
@@ -205,8 +214,8 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
         const on = o.id === value;
         return (
           <Pressable key={o.id} onPress={() => { tap(); onChange(o.id); }} style={[chip.segItem, on && chip.segOn]} accessibilityState={{ selected: on }}>
-            <Icon name={o.icon} size={17} color={on ? colors.primary : colors.textMuted} />
-            <Text style={[chip.segText, on && { color: colors.primary }]}>{o.label}</Text>
+            <Icon name={o.icon} size={17} color={on ? '#fff' : colors.textMuted} />
+            <Text style={[chip.segText, on && { color: '#fff' }]} numberOfLines={1}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -215,15 +224,111 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 }
 
 const chip = StyleSheet.create({
-  base: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 48, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.separator },
-  on: { backgroundColor: colors.primary, borderColor: colors.primary },
+  base: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, height: 46, borderRadius: radius.pill, backgroundColor: colors.surface },
+  on: { backgroundColor: colors.primary },
   text: { ...font.medium, fontSize: 16, color: colors.text },
-  card: { width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, minHeight: 72, borderRadius: radius.m, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.separator },
+  card: { width: '48%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, minHeight: 72, borderRadius: radius.m, backgroundColor: colors.surface },
   cardText: { flex: 1, ...font.medium, fontSize: 16, color: colors.text },
   collapse: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.separator },
   collapseHead: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, gap: 12 },
-  seg: { flexDirection: 'row', backgroundColor: '#E8ECEA', borderRadius: radius.pill, padding: 4 },
+  seg: { flexDirection: 'row', backgroundColor: '#E4EBE7', borderRadius: radius.pill, padding: 4 },
   segItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, borderRadius: radius.pill },
-  segOn: { backgroundColor: colors.surface, ...shadow },
+  segOn: { backgroundColor: colors.primary },
   segText: { ...font.semibold, fontSize: 15, color: colors.textMuted },
+});
+
+/** Voile sous l'heure et la batterie : le texte qui défile ne passe plus dessous. */
+export function TopScrim() {
+  const { top } = useSafeAreaInsets();
+  if (!top) return null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+      <View style={{ height: top, backgroundColor: colors.bg }} />
+      <LinearGradient colors={[colors.bg, 'rgba(244,247,245,0)']} style={{ height: 10 }} />
+    </View>
+  );
+}
+
+const press = ({ pressed }: { pressed: boolean }) => ({ transform: [{ scale: pressed ? 0.97 : 1 }] });
+
+/** Grande tuile colorée : un type de danger, une couleur. */
+export function Tile({ label, icon, color, tint, onPress }: { label: string; icon: IconName; color: string; tint: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} style={(s) => [big.tile, { backgroundColor: tint }, press(s)]}>
+      <Icon name={icon} size={44} color={color} duo />
+      <Text style={big.tileText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Même choix, sur toute la largeur : mots simples, gros bouton. */
+export function WideTile({ label, icon, color, tint, onPress }: { label: string; icon: IconName; color: string; tint: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={label} style={(s) => [big.wide, { backgroundColor: tint }, press(s)]}>
+      <Icon name={icon} size={40} color={color} duo />
+      <Text style={[big.wideText, { flex: 1 }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Les deux grands départs de « Signaler ». */
+export function BigChoice({ title, subtitle, icon, bg, fg, ink, soft, onPress }: { title: string; subtitle: string; icon: IconName; bg: string; fg: string; ink: string; soft: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={`${title}. ${subtitle}`} style={(s) => [big.choice, { backgroundColor: bg }, press(s)]}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Icon name={icon} size={52} color={fg} duo />
+        <Icon name="arrow" size={24} color={fg} />
+      </View>
+      <View style={{ gap: 3 }}>
+        <Text style={[big.choiceTitle, { color: ink }]}>{title}</Text>
+        <Text style={[big.choiceSub, { color: soft }]}>{subtitle}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+export type UrgentAction = { icon: IconName; label: string; a11y?: string; onPress: () => void };
+/** Bandeau rouge : l'aide immédiate, avant toute question. */
+export function UrgentCard({ title, actions }: { title: string; actions: UrgentAction[] }) {
+  return (
+    <View style={big.now}>
+      <Text style={big.nowTitle}>{title}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {actions.map((a) => (
+          <Pressable key={a.label} onPress={() => { tap(); a.onPress(); }} accessibilityRole="button" accessibilityLabel={a.a11y ?? a.label} style={(s) => [big.act, { flexBasis: actions.length === 4 ? '46%' : '29%' }, press(s)]}>
+            <Icon name={a.icon} size={25} color={colors.dangerDeep} />
+            <Text style={big.actText}>{a.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Pastille d'une ligne, aux couleurs officielles. */
+export function LineBadge({ label, bg, fg }: { label: string; bg: string; fg: string }) {
+  return <View style={[big.badge, { backgroundColor: bg }]}><Text style={[big.badgeText, { color: fg }]}>{label}</Text></View>;
+}
+
+/** Barre d'action collée en bas de l'écran. */
+export function BottomBar({ children }: { children: ReactNode }) {
+  const { bottom } = useSafeAreaInsets();
+  return <View style={[big.bar, { paddingBottom: Math.max(bottom, 12) + 6 }]}>{children}</View>;
+}
+
+const big = StyleSheet.create({
+  tile: { flexBasis: '46%', flexGrow: 1, minHeight: 128, borderRadius: radius.l, paddingVertical: 16, paddingHorizontal: 18, justifyContent: 'space-between', gap: 12 },
+  tileText: { ...font.semibold, fontSize: 18, lineHeight: 23, color: colors.text },
+  wide: { flexDirection: 'row', alignItems: 'center', gap: 18, minHeight: 80, borderRadius: radius.l, paddingHorizontal: 20, paddingVertical: 14 },
+  wideText: { ...font.semibold, fontSize: 19, lineHeight: 25, color: colors.text },
+  choice: { minHeight: 178, borderRadius: 32, padding: 22, justifyContent: 'space-between', gap: 18 },
+  choiceTitle: { ...font.bold, fontSize: 25, lineHeight: 31, letterSpacing: -0.3 },
+  choiceSub: { ...font.body, fontSize: 16, lineHeight: 22 },
+  now: { backgroundColor: colors.dangerDeep, borderRadius: 30, padding: 18, gap: 14 },
+  nowTitle: { ...font.bold, fontSize: 19, lineHeight: 25, color: '#fff' },
+  act: { flexGrow: 1, backgroundColor: '#fff', borderRadius: 20, minHeight: 74, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 6, paddingVertical: 10 },
+  actText: { ...font.semibold, fontSize: 15, color: colors.dangerDeep, textAlign: 'center' },
+  badge: { minWidth: 30, height: 30, borderRadius: 15, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { ...font.bold, fontSize: 15 },
+  bar: { backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 14, gap: 8 },
 });

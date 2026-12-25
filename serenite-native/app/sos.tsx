@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert as RNAlert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Alert, closeAlert, getAlert, ORG_LABELS, sendAlert } from '../src/alerts';
-import { mainNumber, useCountry } from '../src/emergency';
+import { mainNumber, useHere } from '../src/emergency';
+import { onIdfNetwork } from '../src/stations';
 import { useSession } from '../src/session';
 import { colors, font, radius } from '../src/theme';
 import { startAlertTracking, stopIfIdle } from '../src/tracking';
@@ -15,7 +16,7 @@ import { tap } from '../src/ui/kit';
 // Deux gestes seulement : appeler les secours, ou alerter les agents vérifiés à proximité.
 export default function SOS() {
   const insets = useSafeAreaInsets();
-  const country = useCountry();
+  const { country, here } = useHere();
   const { name } = useSession();
   const main = mainNumber(country);
   const [alert, setAlert] = useState<Alert | null | undefined>(undefined);
@@ -93,6 +94,7 @@ export default function SOS() {
       )}
 
       <View style={styles.more}>
+        {onIdfNetwork(here) && <Pressable onPress={() => { tap(); Linking.openURL('tel:3117'); }} style={styles.small} accessibilityRole="button" accessibilityLabel={t('Appeler le 3117, alerte dans les transports')}><Icon name="subway" size={18} color="#fff" /><Text style={styles.smallText}>{t('3117 · Transports')}</Text></Pressable>}
         <Pressable onPress={() => { router.back(); router.push('/faux-appel'); }} style={styles.small}><Icon name="phone" size={18} color="#fff" /><Text style={styles.smallText}>{t('Faux appel')}</Text></Pressable>
         <Pressable onPress={() => { router.back(); router.push('/pays'); }} style={styles.small}><Icon name="globe" size={18} color="#fff" /><Text style={styles.smallText}>{t('Tous les numéros')}</Text></Pressable>
         <Pressable onPress={() => { router.back(); router.push('/phrase'); }} style={styles.small}><Icon name="translate" size={18} color="#fff" /><Text style={styles.smallText}>{t('Phrase locale')}</Text></Pressable>

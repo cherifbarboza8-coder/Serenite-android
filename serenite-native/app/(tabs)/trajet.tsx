@@ -19,7 +19,7 @@ import { colors, font, radius, shadow, type } from '../../src/theme';
 import { endTrip, ensurePermissions, getActiveTrip, onTripStatusChange, startTrip } from '../../src/tracking';
 import Icon from '../../src/ui/Icon';
 import SymbolHero from '../../src/ui/SymbolHero';
-import { Button, Card, Chip, Collapsible, Field, Pill, Segmented, tap } from '../../src/ui/kit';
+import { Button, Card, Chip, Collapsible, Field, Pill, Segmented, tap, TopScrim } from '../../src/ui/kit';
 import NativeMap from '../../src/ui/NativeMap';
 
 export default function TripTab() {
@@ -51,6 +51,7 @@ export default function TripTab() {
         />
         {tab === 'sejour' ? <Stay /> : trip === undefined ? null : trip ? <ActiveTrip trip={trip} onEnded={refresh} /> : <NewTrip onStarted={setTrip} />}
       </ScrollView>
+      <TopScrim />
     </KeyboardAvoidingView>
   );
 }
@@ -418,7 +419,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   leg: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, minHeight: 64 },
   legSep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: 50 },
-  input: { flex: 1, ...font.body, fontSize: 17, color: colors.text, paddingVertical: 18 },
+  input: { flex: 1, minWidth: 0, ...font.body, fontSize: 17, color: colors.text, paddingVertical: 18 },
   result: { paddingHorizontal: 18, paddingLeft: 50, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },
   person: { alignItems: 'center', gap: 8, width: 72 },
   bubble: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.separator, alignItems: 'center', justifyContent: 'center' },

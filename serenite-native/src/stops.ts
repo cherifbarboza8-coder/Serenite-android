@@ -2,16 +2,22 @@
 // transport.data.gouv.fr). Ailleurs : OpenStreetMap. Sans clé.
 import { useEffect, useRef, useState } from 'react';
 import { distanceM, first, getJson, inFrance, LatLng, lineLabel, lineRank, overpass, SearchStatus } from './geo';
-import type { IconName } from './ui/iconNames';
+import { kindsOfStation, onIdfNetwork, searchStations, Station, stationById, stationsNear } from './stations';
+import type { IconName } from './ui/Icon';
 
 export type StopKind = 'metro' | 'train' | 'tram' | 'bus';
-export type Stop = { name: string; kinds: StopKind[]; city?: string; lat: number; lng: number };
+export type Stop = { name: string; kinds: StopKind[]; city?: string; lat: number; lng: number; sid?: number };
 export const STOP_KINDS: { id: StopKind; label: string; icon: IconName }[] = [
   { id: 'metro', label: 'Métro', icon: 'subway' },
   { id: 'train', label: 'RER / Train', icon: 'train' },
   { id: 'tram', label: 'Tram', icon: 'tram' },
   { id: 'bus', label: 'Bus', icon: 'bus' },
 ];
+
+/** Station d'Île-de-France embarquée : lignes et sorties connues, même sans réseau. */
+export const fromStation = (s: Station): Stop => ({ name: s.name, kinds: kindsOfStation(s), city: s.city, lat: s.lat, lng: s.lng, sid: s.id });
+/** En Île-de-France, la liste embarquée est complète pour le métro, le train et le tram : le réseau n'ajoute que les bus. */
+const onlyBus = (l: Stop[]) => l.filter((s) => s.sid != null || !onIdfNetwork(s) || s.kinds.every((k) => k === 'bus'));
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
@@ -36,6 +42,7 @@ function group(list: Stop[], near?: LatLng | null): Stop[] {
       if (same.kinds.every((k) => k === 'bus') && s.kinds.some((k) => k !== 'bus')) { same.lat = s.lat; same.lng = s.lng; }
       same.kinds = STOP_KINDS.map((k) => k.id).filter((k) => same.kinds.includes(k) || s.kinds.includes(k));
       same.city ??= s.city;
+      same.sid ??= s.sid;
     }
   }
   return near ? out.sort((a, b) => distanceM(near, a) - distanceM(near, b)) : out;
@@ -107,6 +114,11 @@ async function searchFranceStops(q: string, near: LatLng | null): Promise<Stop[]
 
 /* ---------- Monde ---------- */
 export async function stopsAround(p: LatLng): Promise<Stop[]> {
+  if (onIdfNetwork(p)) {
+    const rail = stationsNear(p, 1500).map(fromStation);
+    const bus = await gtfsStops(p, 0.0045).catch(() => []);
+    return group([...rail, ...known(bus, rail)], p);
+  }
   if (inFrance(p)) {
     const fr = await franceAround(p).catch(() => []);
     if (fr.length) return group(fr, p);
@@ -140,8 +152,10 @@ async function searchWorld(q: string, near?: LatLng | null): Promise<Stop[]> {
 /** Stations par nom : autour de soi d'abord, puis partout. Erreur seulement si aucune source ne répond. */
 export async function searchStops(q: string, near: LatLng | null, partial: (s: Stop[]) => void): Promise<Stop[]> {
   const slots: Stop[][] = [[], [], []];
-  let ok = 0;
-  const all = () => { const rail = [...slots[0], ...slots[1]]; return group([...rail, ...known(slots[2], rail)], near); };
+  const local = searchStations(q, near).slice(0, 12).map(fromStation);
+  let ok = local.length ? 1 : 0;
+  const all = () => { const rail = onlyBus([...local, ...slots[0], ...slots[1]]); return group([...rail, ...known(onlyBus(slots[2]), rail)], near); };
+  if (local.length) partial(all());
   const run = async (i: number, job: Promise<Stop[]>) => { slots[i] = await job; ok++; const s = all(); if (s.length) partial(s); };
   const france = !near || inFrance(near);
   await Promise.allSettled([...(france ? [run(0, searchFranceStops(q, near))] : []), ...(near && plain(q) && !france ? [run(1, searchNear(q, near))] : []), run(2, searchWorld(q, near))]);
@@ -161,7 +175,7 @@ export function useStops(query: string, near: LatLng | null): { stops: Stop[]; s
     if (query.trim().length < 2) {
       if (!near) { set({ stops: [], status: 'idle' }); return; }
       if (around.current?.key === key) { done(around.current.list); return; }
-      set({ stops: [], status: 'loading' });
+      set({ stops: onIdfNetwork(near) ? group(stationsNear(near, 1500).map(fromStation), near) : [], status: 'loading' });
       stopsAround(near).then((list) => { around.current = { key, list }; done(list); }).catch(fail);
       return () => { live = false; };
     }
@@ -174,6 +188,8 @@ export function useStops(query: string, near: LatLng | null): { stops: Stop[]; s
 
 /** Lignes qui desservent un arrêt. */
 export async function linesAt(s: Stop): Promise<string[]> {
+  const st = stationById(s.sid);
+  if (st) return st.lines.map((l) => l.name);
   const r = s.kinds.every((k) => k === 'bus') ? 80 : 220;
   const json = await overpass(`[out:json][timeout:12];node(around:${r},${s.lat},${s.lng})["public_transport"];rel(bn)["type"="route"]["route"~"^(subway|train|light_rail|tram|bus|trolleybus|monorail)$"];out tags 80;`);
   const all = (json.elements ?? []).map((e: any) => lineLabel(e.tags ?? {})).filter(Boolean) as string[];

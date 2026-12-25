@@ -23,60 +23,80 @@ export const TRANSPORTS: { id: Transport; label: string; icon: IconName }[] = [
   { id: 'vtc', label: 'Taxi / VTC', icon: 'taxi' },
 ];
 
-export const REPORTERS: { id: string; label: string; icon: IconName }[] = [
-  { id: 'enfant', label: 'Enfant ou ado', icon: 'child' },
-  { id: 'femme', label: 'Femme seule', icon: 'woman' },
-  { id: 'vulnerable', label: 'Personne vulnérable', icon: 'care' },
-  { id: 'passant', label: 'Passant, voisin', icon: 'walk' },
-];
+// Une couleur par famille de danger : le trait, et son fond clair.
+const ROUGE = '#C4281C', ROSE = '#B3195A', VIOLET = '#6941C6', AMBRE = '#A15C00', NUIT = '#3A50B0', GRIS = '#55645F';
+const TINTS: Record<string, string> = { [ROUGE]: '#FCE5E1', [ROSE]: '#FCE3ED', [VIOLET]: '#EDE7FC', [AMBRE]: '#FDEBCB', [NUIT]: '#E3E9FC', [GRIS]: '#E6ECE9' };
+export const tintOf = (color: string) => TINTS[color] ?? '#E6ECE9';
 
-// Quatre incidents visibles (loi de Hick), les autres sous « Autres incidents ».
-export const CATEGORIES: { id: string; label: string; icon: IconName; color: string }[] = [
-  { id: 'agression', label: 'Agression', icon: 'hand', color: '#8A5A3B' },
-  { id: 'harcelement', label: 'Harcèlement', icon: 'eye', color: '#1E5B54' },
-  { id: 'pickpocket', label: 'Pickpockets', icon: 'wallet', color: '#8A5A3B' },
-  { id: 'eclairage', label: 'Zone mal éclairée', icon: 'moon', color: '#C98A2B' },
+export type Category = { id: string; label: string; icon: IconName; color: string };
+// Quatre incidents visibles (loi de Hick), les autres dans le panneau « Autre chose ».
+export const CATEGORIES: Category[] = [
+  { id: 'agression', label: 'Agression', icon: 'fist', color: ROUGE },
+  { id: 'harcelement', label: 'Harcèlement', icon: 'hand', color: VIOLET },
+  { id: 'pickpocket', label: 'Pickpockets', icon: 'wallet', color: AMBRE },
+  { id: 'eclairage', label: 'Zone mal éclairée', icon: 'moon', color: NUIT },
 ];
 // Le reste, rangé par famille.
-export const OTHER_GROUPS: { title: string; items: typeof CATEGORIES }[] = [
+export const OTHER_GROUPS: { title: string; items: Category[] }[] = [
   {
     title: 'Vols et arnaques',
     items: [
-      { id: 'arrache', label: 'Vol à l’arraché', icon: 'follow', color: '#C62828' },
-      { id: 'vol', label: 'Autre vol', icon: 'bag', color: '#8A5A3B' },
-      { id: 'arnaque', label: 'Arnaque, faux agent', icon: 'mask', color: '#C98A2B' },
+      { id: 'arrache', label: 'Vol à l’arraché', icon: 'handbag', color: AMBRE },
+      { id: 'vol', label: 'Autre vol', icon: 'bag', color: AMBRE },
+      { id: 'arnaque', label: 'Arnaque, faux agent', icon: 'mask', color: AMBRE },
     ],
   },
   {
     title: 'Violences et intimidation',
     items: [
-      { id: 'suivi', label: 'Quelqu’un m’a suivi(e)', icon: 'follow', color: '#C62828' },
-      { id: 'frotteur', label: 'Attouchements, frotteur', icon: 'block', color: '#C62828' },
-      { id: 'exhibition', label: 'Exhibition', icon: 'eye', color: '#C62828' },
-      { id: 'insultes', label: 'Insultes, menaces', icon: 'harass', color: '#8A5A3B' },
-      { id: 'bagarre', label: 'Bagarre', icon: 'fight', color: '#C62828' },
+      { id: 'suivi', label: 'Personne suivie', icon: 'follow', color: NUIT },
+      { id: 'frotteur', label: 'Attouchements, frotteur', icon: 'block', color: ROSE },
+      { id: 'exhibition', label: 'Exhibition', icon: 'hidden', color: ROSE },
+      { id: 'insultes', label: 'Insultes, menaces', icon: 'harass', color: VIOLET },
+      { id: 'bagarre', label: 'Bagarre', icon: 'fight', color: ROUGE },
     ],
   },
   {
     title: 'Autre',
     items: [
-      { id: 'accident', label: 'Accident', icon: 'car', color: '#1E5B54' },
-      { id: 'suspect', label: 'Comportement suspect', icon: 'warning', color: '#C98A2B' },
-      { id: 'autre', label: 'Autre', icon: 'more', color: '#55645F' },
+      { id: 'accident', label: 'Accident', icon: 'crash', color: ROUGE },
+      { id: 'suspect', label: 'Comportement suspect', icon: 'spy', color: NUIT },
+      { id: 'insecurite', label: 'Endroit peu rassurant', icon: 'dark', color: VIOLET },
+      { id: 'autre', label: 'Autre', icon: 'more', color: GRIS },
     ],
   },
 ];
 export const OTHER_CATEGORIES = OTHER_GROUPS.flatMap((g) => g.items);
-// Quand un enfant ou un ado signale : des mots à sa hauteur.
-export const CHILD_CATEGORIES: { id: string; label: string; icon: IconName; color: string }[] = [
-  { id: 'suivi', label: 'Quelqu’un me suit', icon: 'follow', color: '#C62828' },
-  { id: 'peur_adulte', label: 'Un adulte m’a fait peur', icon: 'sad', color: '#8A5A3B' },
-  { id: 'embete', label: 'On m’embête ou on me vole', icon: 'eye', color: '#1E5B54' },
-  { id: 'endroit_peur', label: 'Endroit qui fait peur', icon: 'moon', color: '#C98A2B' },
+const byId = (id: string, label?: string): Category => { const c = [...CATEGORIES, ...OTHER_CATEGORIES].find((x) => x.id === id)!; return label ? { ...c, label } : c; };
+
+/* ---------- Profil : gardé sur le téléphone, jamais envoyé ---------- */
+export type Profile = 'enfant' | 'femme' | 'fragile' | 'autre' | 'nsp';
+export const PROFILES: { id: Profile; label: string; short: string; icon: IconName; color: string; tint: string }[] = [
+  { id: 'enfant', label: 'Enfant ou ado', short: 'Enfant ou ado', icon: 'child', color: NUIT, tint: tintOf(NUIT) },
+  { id: 'femme', label: 'Femme', short: 'Femme', icon: 'woman', color: ROSE, tint: tintOf(ROSE) },
+  { id: 'fragile', label: 'Personne âgée ou en situation de handicap', short: 'Âge ou handicap', icon: 'care', color: AMBRE, tint: tintOf(AMBRE) },
+  { id: 'autre', label: 'Autre profil', short: 'Autre profil', icon: 'person', color: '#1E5B54', tint: '#DCEBE4' },
 ];
-export const ALL_CATEGORIES = [...CATEGORIES, ...OTHER_CATEGORIES, ...CHILD_CATEGORIES.filter((c) => c.id !== 'suivi')];
+/** Quatre situations proposées selon le profil. `send` : ce qui est publié, sans révéler l'âge de la personne. */
+export type Situation = Category & { send: string };
+const as = (c: Category, send = c.id): Situation => ({ ...c, send });
+const COMMON = [as(byId('agression')), as(byId('harcelement')), as(byId('pickpocket')), as(byId('suivi', 'On me suit'))];
+export const SITUATIONS: Record<Profile, Situation[]> = {
+  femme: [as(byId('suivi', 'On me suit')), as(byId('harcelement')), as(byId('frotteur', 'Attouchements')), as(byId('agression'))],
+  fragile: [as(byId('pickpocket', 'On m’a volé')), as(byId('arnaque', 'Arnaque, faux agent')), as(byId('insultes', 'Insultes, menaces')), as(byId('agression'))],
+  autre: COMMON,
+  nsp: COMMON,
+  enfant: [
+    as({ id: 'suivi', label: 'Quelqu’un me suit', icon: 'follow', color: NUIT }),
+    as({ id: 'peur_adulte', label: 'Un adulte m’a fait peur', icon: 'sad', color: ROUGE }, 'suspect'),
+    as({ id: 'embete', label: 'On m’embête ou on me vole', icon: 'backpack', color: AMBRE }, 'harcelement'),
+    as({ id: 'endroit_peur', label: 'Un endroit qui fait peur', icon: 'moon', color: VIOLET }, 'insecurite'),
+  ],
+};
+export const ALL_CATEGORIES = [...CATEGORIES, ...OTHER_CATEGORIES];
+export const VOL = ['pickpocket', 'arrache', 'vol', 'arnaque'];
 /** Ce qui demande d'appeler les secours avant de signaler. */
-export const URGENT_CATEGORIES = ['agression', 'accident', 'arrache', 'suivi', 'frotteur', 'exhibition', 'bagarre', 'peur_adulte'];
+export const URGENT_CATEGORIES = ['agression', 'accident', 'arrache', 'suivi', 'frotteur', 'exhibition', 'bagarre'];
 
 // Proches enregistrés sur le téléphone uniquement.
 export type Contact = { id: string; name: string; phone?: string; favorite?: boolean };

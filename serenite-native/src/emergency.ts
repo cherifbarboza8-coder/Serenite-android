@@ -3,6 +3,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { WORLD, WorldRow } from './emergencyWorld';
 import { getLang, t, useLang } from './i18n';
 
@@ -82,13 +83,16 @@ export const mainNumber = (c: Country) => c.numbers.find((x) => x.kind === 'poli
 export const shortList = (c: Country) => c.numbers.filter((x) => x.kind !== 'sms' && x.kind !== 'ecoute').slice(0, 4).map((x) => x.num);
 
 const KEY = 'serenite.pays';
-let cached: string | null = null;
-const listeners = new Set<(c: string) => void>();
+let cached: string | null = null; // pays choisi, sinon déduit de la position
+let here: { lat: number; lng: number } | null = null;
+let busy = false;
+const listeners = new Set<() => void>();
+const tell = () => listeners.forEach((l) => l());
 
 export async function setCountry(code: string) {
   cached = code;
   await AsyncStorage.setItem(KEY, code);
-  listeners.forEach((l) => l(code));
+  tell();
 }
 
 /** Code pays d'une position : géocodeur du téléphone, sinon Photon (OpenStreetMap), qui marche aussi sur le web. */
@@ -107,30 +111,45 @@ async function countryAt(lat: number, lon: number): Promise<string | null> {
   }
 }
 
-/** Pays courant : choisi par la personne, sinon déduit de la position. */
-export function useCountry(): Country {
-  useLang();
-  const [code, setCode] = useState<string | null>(cached);
-  useEffect(() => {
-    const l = (c: string) => setCode(c);
-    listeners.add(l);
-    (async () => {
-      if (cached) return;
-      const saved = await AsyncStorage.getItem(KEY);
-      if (saved) return setCountry(saved);
-      const perm = await Location.getForegroundPermissionsAsync();
-      if (perm.status !== 'granted') return;
-      const pos = (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
-      if (!pos) return;
-      const iso = await countryAt(pos.coords.latitude, pos.coords.longitude);
-      if (iso) {
-        cached = iso;
-        listeners.forEach((x) => x(cached!));
-      }
-    })().catch(() => {});
-    return () => {
-      listeners.delete(l);
-    };
-  }, []);
-  return byCode(code);
+/** Une position vient d'arriver (carte, trajet…) : on en déduit le pays si on ne le connaît pas. */
+export async function noteHere(lat: number, lng: number) {
+  const first = !here;
+  here = { lat, lng };
+  if (first) tell();
+  if (cached || busy) return;
+  busy = true;
+  try {
+    const iso = await countryAt(lat, lng);
+    if (iso && !cached) { cached = iso; tell(); }
+  } finally { busy = false; }
 }
+/** Cherche où l'on est, sans rien demander : ne fait rien tant que la position n'est pas autorisée. */
+async function detect() {
+  if (!cached) {
+    const saved = await AsyncStorage.getItem(KEY);
+    if (saved && saved !== FALLBACK_CODE && !cached) { cached = saved; tell(); }
+  }
+  if (cached && here) return;
+  const perm = await Location.getForegroundPermissionsAsync();
+  if (perm.status !== 'granted') return;
+  const pos = (await Location.getLastKnownPositionAsync()) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
+  if (pos) await noteHere(pos.coords.latitude, pos.coords.longitude);
+}
+
+/** Pays et position courants. Relance la recherche dès que la position est autorisée et au retour dans l'appli. */
+export function useHere(): { country: Country; here: { lat: number; lng: number } | null } {
+  useLang();
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const l = () => bump((n) => n + 1);
+    const go = () => { detect().catch(() => {}); };
+    listeners.add(l);
+    l();
+    go();
+    const timer = setInterval(() => { if (!cached || !here) go(); }, 4000);
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') go(); });
+    return () => { listeners.delete(l); clearInterval(timer); sub.remove(); };
+  }, []);
+  return { country: byCode(cached), here };
+}
+export const useCountry = (): Country => useHere().country;

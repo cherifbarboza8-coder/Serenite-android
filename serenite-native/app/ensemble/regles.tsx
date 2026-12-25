@@ -6,7 +6,7 @@ import { blocks, leaveEnsemble, unblock } from '../../src/ensemble';
 import { t } from '../../src/i18n';
 import { colors, type } from '../../src/theme';
 import Icon from '../../src/ui/Icon';
-import type { IconName } from '../../src/ui/iconNames';
+import type { IconName } from '../../src/ui/Icon';
 import { Button, Group, Row } from '../../src/ui/kit';
 
 const RULES: { icon: IconName; text: string }[] = [

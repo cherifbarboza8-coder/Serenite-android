@@ -4,7 +4,7 @@ const $ = (s) => document.querySelector(s);
 const app = $('#app');
 const esc = (t) => { const d = document.createElement('div'); d.textContent = t ?? ''; return d.innerHTML; };
 const ORGS = { police_nationale:'Police nationale', gendarmerie:'Gendarmerie', police_municipale:'Police municipale', gpsr:'Sûreté RATP (GPSR)', suge:'Sûreté SNCF (SUGE)', pompiers:'Sapeurs-pompiers', autre:'Autre service' };
-const CATS = { harcelement:'Harcèlement', agression:'Agression', vol:'Vol', pickpocket:'Pickpockets', arrache:'Vol à l’arraché', arnaque:'Arnaque, faux agent', frotteur:'Attouchements, frotteur', exhibition:'Exhibition', insultes:'Insultes, menaces', bagarre:'Bagarre', eclairage:'Zone mal éclairée', suivi:'Personne suivie', accident:'Accident', suspect:'Comportement suspect', autre:'Autre', peur_adulte:'Enfant : un adulte lui a fait peur', embete:'Enfant : embêté ou volé', endroit_peur:'Enfant : endroit qui fait peur' };
+const CATS = { harcelement:'Harcèlement', agression:'Agression', vol:'Vol', pickpocket:'Pickpockets', arrache:'Vol à l’arraché', arnaque:'Arnaque, faux agent', frotteur:'Attouchements, frotteur', exhibition:'Exhibition', insultes:'Insultes, menaces', bagarre:'Bagarre', eclairage:'Zone mal éclairée', suivi:'Personne suivie', accident:'Accident', suspect:'Comportement suspect', autre:'Autre', insecurite:'Endroit peu rassurant' };
 const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : `il y a ${Math.floor(m/60)} h ${m%60} min`; };
 
 $('#logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
@@ -79,7 +79,7 @@ async function refresh(first) {
   const since = new Date(Date.now() - period * 86400000).toISOString();
   const [{ data: alerts }, { data: incidents }, { data: me }] = await Promise.all([
     sb.from('alerts').select('id, first_name, lat, lng, accuracy, line, message, status, taken_by, taken_org, taken_at, created_at, updated_at').neq('status', 'closed').order('created_at', { ascending: false }),
-    sb.from('incidents').select('id, category, reporter, description, lat, lng, line, station, created_at').gte('created_at', since).order('created_at', { ascending: false }).limit(2000),
+    sb.from('incidents').select('id, category, description, lat, lng, line, station, created_at').gte('created_at', since).order('created_at', { ascending: false }).limit(2000),
     sb.auth.getUser(),
   ]);
   layer.clearLayers();

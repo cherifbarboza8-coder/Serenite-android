@@ -8,7 +8,7 @@ export const colors = {
   primaryTint: '#EEF5F1',
   accent: '#C98A2B',
   accentSoft: '#F7EBD6',
-  bg: '#F2F5F3',
+  bg: '#F4F7F5',
   cream: '#F6F4EE',
   surface: '#FFFFFF',
   surfaceAlt: '#F7F9F8',
@@ -16,8 +16,9 @@ export const colors = {
   textMuted: '#55645F',
   textFaint: '#93A19C',
   separator: '#E2E8E5',
-  danger: '#C62828',
-  dangerSoft: '#F8E3E1',
+  danger: '#C4281C',
+  dangerDeep: '#A81F15',
+  dangerSoft: '#FCE5E1',
   success: '#2E8B57',
   successSoft: '#E1F2E8',
   night: '#0F2B27',
@@ -55,7 +56,7 @@ export const type = {
   button: { ...font.semibold, fontSize: 18, letterSpacing: -0.1 },
 } as const;
 
-export const radius = { s: 12, m: 18, l: 26, pill: 999 };
+export const radius = { s: 14, m: 22, l: 28, pill: 999 };
 
 export const shadow = Platform.select({
   ios: { shadowColor: '#0E2A26', shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } },

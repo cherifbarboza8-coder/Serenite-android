@@ -4,13 +4,16 @@ import { Lang, setLang, t, useLang } from '../src/i18n';
 import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PRIVACY_URL } from '../src/config';
 import { forgetDevice } from '../src/push';
+import { useProfile } from '../src/profil';
 import { useSession } from '../src/session';
+import { PROFILES } from '../src/shared';
 import { supabase } from '../src/supabase';
 import { colors, font, type } from '../src/theme';
 import { endTrip } from '../src/tracking';
 import { Button, Field, Group, Row, Segmented } from '../src/ui/kit';
 
 export default function Account() {
+  const profile = useProfile();
   const lang = useLang();
   const { session, name, setName } = useSession();
   const [draft, setDraft] = useState(name);
@@ -63,6 +66,7 @@ export default function Account() {
       </View>
       <Group>
         <Row icon="pin" title={t('Mes lieux')} subtitle={t('Maison, travail, école…')} onPress={() => router.push('/lieux')} />
+        <Row icon="person" title={t('Mon profil d’aide')} subtitle={profile ? t(PROFILES.find((p) => p.id === profile)?.label ?? 'Je préfère ne pas le dire') : t('Pas encore choisi · reste sur ce téléphone')} onPress={() => router.push('/signalement/profil?change=1')} />
       </Group>
       <Group>
         <Row icon="lock" title={t('Confidentialité')} onPress={() => Linking.openURL(PRIVACY_URL)} />
@@ -71,7 +75,7 @@ export default function Account() {
       <Group>
         <Row icon="trash" iconBg={colors.dangerSoft} iconColor={colors.danger} title={t('Supprimer mon compte')} destructive onPress={remove} />
       </Group>
-      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 5.9.0</Text>
+      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 6.0.0</Text>
     </ScrollView>
   );
 }
@@ -81,5 +85,5 @@ const styles = StyleSheet.create({
   head: { alignItems: 'center', gap: 10, paddingTop: 8 },
   avatar: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   initial: { color: '#fff', ...font.display, fontSize: 30 },
-  label: { ...type.caption, textTransform: 'uppercase', letterSpacing: 0.6, marginLeft: 4 },
+  label: { ...type.section, marginLeft: 4 },
 });

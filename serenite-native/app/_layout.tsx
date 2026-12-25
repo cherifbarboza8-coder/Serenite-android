@@ -87,6 +87,9 @@ function Navigator() {
         <Stack.Screen name="phrase" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="lieu" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="lieux" options={{ presentation: 'modal', headerShown: true, title: t('Mes lieux') }} />
+        {['signalement/profil', 'signalement/moi', 'signalement/temoin', 'signalement/autres', 'signalement/publier', 'stations/index', 'stations/[id]', 'stations/quoi', 'stations/sorties', 'objet'].map((n) => (
+          <Stack.Screen key={n} name={n} options={{ headerShown: true, title: '', headerBackButtonDisplayMode: 'minimal' }} />
+        ))}
         <Stack.Screen name="chez-toi" options={{ presentation: 'modal', headerShown: true, title: t('En danger chez toi') }} />
         <Stack.Screen
           name="adresses"

@@ -2,6 +2,7 @@
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import { Alert, Linking, Platform } from 'react-native';
+import { noteHere } from './emergency';
 import { t } from './i18n';
 
 export type MyLocation = { lat: number; lng: number; accuracy: number | null };
@@ -48,6 +49,7 @@ export async function startLocation() {
   const take = (c: { latitude: number; longitude: number; accuracy?: number | null }) => {
     if (!live()) return;
     got = true;
+    noteHere(c.latitude, c.longitude).catch(() => {});
     set({ pos: { lat: c.latitude, lng: c.longitude, accuracy: c.accuracy ?? null }, status: 'ok' });
   };
   const fail = (e: unknown) => {

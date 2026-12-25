@@ -1,14 +1,19 @@
-// Icônes natives : SF Symbols sur iPhone, Material Symbols sur Android.
-import { SymbolView } from 'expo-symbols';
+// Icônes Sérénité : une seule famille partout (Android, iPhone, web), dessinée en vecteur.
+// Petites tailles : pleines. Grandes tailles (duo) : trait + fond teinté.
 import type { ColorValue } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { colors } from '../theme';
-import { ICONS, type IconName } from './iconNames';
+import { PATHS } from './iconPaths';
 
-export { ICONS };
+export type IconName = keyof typeof PATHS;
 
-export type { IconName };
-
-export default function Icon({ name, size = 22, color = colors.text }: { name: IconName; size?: number; color?: ColorValue }) {
-  const n = ICONS[name];
-  return <SymbolView name={{ ios: n.ios as any, android: n.android as any }} size={size} tintColor={color as any} type="monochrome" />;
+export default function Icon({ name, size = 22, color = colors.text, duo }: { name: IconName; size?: number; color?: ColorValue; duo?: boolean }) {
+  const p = PATHS[name] as readonly string[];
+  const two = duo && p.length === 3;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 256 256" style={{ flexShrink: 0 }} pointerEvents="none" accessible={false} aria-hidden>
+      {two && <Path d={p[2]} fill={color} opacity={0.28} />}
+      <Path d={two ? p[1] : p[0]} fill={color} />
+    </Svg>
+  );
 }

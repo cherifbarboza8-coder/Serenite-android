@@ -10,7 +10,7 @@ import { useSession } from '../../src/session';
 import { colors, font, radius, shadow, type } from '../../src/theme';
 import Icon from '../../src/ui/Icon';
 import SymbolHero from '../../src/ui/SymbolHero';
-import { Button, Chip, Field, Group, Pill, Row, Segmented, tap } from '../../src/ui/kit';
+import { Button, Chip, Field, Group, Pill, Row, Segmented, tap, TopScrim } from '../../src/ui/kit';
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -39,6 +39,7 @@ export default function EnsembleTab() {
   const refresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
   return (
+    <>
     <ScrollView
       style={{ backgroundColor: colors.bg }}
       contentContainerStyle={[styles.page, { paddingTop: insets.top + 16 }]}
@@ -66,6 +67,8 @@ export default function EnsembleTab() {
       {me?.status === 'active' && <Home list={list} />}
       {me?.status === 'none' && (me.admin ? <Admin ready={me.ready} /> : <Join onJoined={load} />)}
     </ScrollView>
+    <TopScrim />
+    </>
   );
 }
 

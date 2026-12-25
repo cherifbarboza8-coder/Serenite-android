@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,6 +29,7 @@ const KINDS: { id: PoiKind; label: string; icon: IconName; color: string }[] = [
 ];
 const kindOf = (k: PoiKind) => KINDS.find((x) => x.id === k)!;
 
+const catOf = (id: string) => ALL_CATEGORIES.find((x) => x.id === id);
 type Selected = { title: string; subtitle: string; point: LatLng; color: string; icon: IconName; pin?: boolean; mine?: boolean; save?: Place } | null;
 
 export default function MapHome() {
@@ -53,7 +54,7 @@ export default function MapHome() {
     const d = 0.04;
     const { data } = await supabase
       .from('incidents')
-      .select('id, category, reporter, description, lat, lng, line, station, created_at')
+      .select('id, category, description, lat, lng, line, station, created_at')
       .gte('lat', p.lat - d).lte('lat', p.lat + d)
       .gte('lng', p.lng - d * 1.5).lte('lng', p.lng + d * 1.5)
       .limit(150);
@@ -79,6 +80,15 @@ export default function MapHome() {
     setCamKey((k) => k + 1);
     loadAround(p);
   }, [loadAround]);
+
+  // « Voir sur la carte » depuis un signalement ou une station.
+  const { lat: toLat, lng: toLng, vu } = useLocalSearchParams<{ lat?: string; lng?: string; vu?: string }>();
+  useEffect(() => {
+    if (!vu || !toLat || !toLng) return;
+    firstFix.current = false;
+    setLayer('tout');
+    focusOn({ lat: Number(toLat), lng: Number(toLng) });
+  }, [vu, toLat, toLng, focusOn]);
 
   /** Affiche un point : son adresse arrive juste après. */
   const seq = useRef(0);
@@ -135,7 +145,7 @@ export default function MapHome() {
         list.push({ id: `poi:${p.id}`, lat: p.lat, lng: p.lng, render: () => <Marker color={p.open === false ? '#A9B4B0' : k.color} icon={k.icon} /> });
       });
     if (layer !== 'surs')
-      incidents.forEach((i) => list.push({ id: `inc:${i.id}`, lat: i.lat, lng: i.lng, render: () => <Marker color={colors.accent} icon="warning" small /> }));
+      incidents.forEach((i) => list.push({ id: `inc:${i.id}`, lat: i.lat, lng: i.lng, render: () => <Marker color={catOf(i.category)?.color ?? colors.accent} icon={catOf(i.category)?.icon ?? 'warning'} small /> }));
     saved.forEach((x) => list.push({ id: `mien:${x.id}`, lat: x.lat, lng: x.lng, render: () => <Marker color={colors.primary} icon={placeIcon(x.kind)} /> }));
     if (selected?.pin) list.push({ id: `sel:${selected.point.lat},${selected.point.lng}`, lat: selected.point.lat, lng: selected.point.lng, render: () => <Marker color={colors.danger} icon="pin" /> });
     return list;
@@ -159,9 +169,9 @@ export default function MapHome() {
     } else {
       const i = incidents.find((x) => `inc:${x.id}` === id);
       if (!i) return;
-      const c = ALL_CATEGORIES.find((x) => x.id === i.category);
+      const c = catOf(i.category);
       const when = new Date(i.created_at).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long' });
-      setSelected({ title: c ? t(c.label) : t('Signalement'), subtitle: [[i.station, i.line].filter(Boolean).join(', '), t('Signalé le {date}', { date: when }), i.description].filter(Boolean).join(' · '), point: i, color: colors.accent, icon: c?.icon ?? 'warning' });
+      setSelected({ title: c ? t(c.label) : t('Signalement'), subtitle: [[i.station, i.line].filter(Boolean).join(', '), t('Signalé le {date}', { date: when }), i.description].filter(Boolean).join(' · '), point: i, color: c?.color ?? colors.accent, icon: c?.icon ?? 'warning' });
     }
   };
 
@@ -312,10 +322,10 @@ function LayerChip({ label, on, onPress, dot }: { label: string; on: boolean; on
 }
 
 function Marker({ color, icon, small }: { color: string; icon: IconName; small?: boolean }) {
-  const s = small ? 26 : 34;
+  const s = small ? 30 : 36;
   return (
     <View style={[styles.marker, { width: s, height: s, borderRadius: s / 2, backgroundColor: color }]}>
-      <Icon name={icon} size={small ? 12 : 16} color="#fff" />
+      <Icon name={icon} size={small ? 15 : 18} color="#fff" />
     </View>
   );
 }
@@ -335,8 +345,8 @@ const styles = StyleSheet.create({
   urgences: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   urgLabel: { ...font.medium, fontSize: 15, color: colors.textMuted },
   urgNums: { flex: 1, ...font.bold, fontSize: 15, color: colors.danger },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#EEF1EF', borderRadius: radius.pill, paddingHorizontal: 16, height: 50 },
-  searchInput: { flex: 1, ...font.body, fontSize: 17, color: colors.text },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.bg, borderRadius: radius.pill, paddingHorizontal: 16, height: 50 },
+  searchInput: { flex: 1, minWidth: 0, ...font.body, fontSize: 17, color: colors.text },
   result: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   layers: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 18, height: 44, ...shadow },

@@ -19,8 +19,8 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { ...font.semibold, fontSize: 12, lineHeight: 16 },
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.separator, height: 68, paddingTop: 6, paddingBottom: 10 },
+        tabBarLabelStyle: { ...font.semibold, fontSize: 12, lineHeight: 18 },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.separator, height: 76, paddingTop: 8, paddingBottom: 12 },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >

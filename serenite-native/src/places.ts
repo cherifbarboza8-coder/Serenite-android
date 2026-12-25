@@ -2,7 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import type { Place } from './geo';
-import type { IconName } from './ui/iconNames';
+import type { IconName } from './ui/Icon';
 
 export type PlaceKind = 'maison' | 'travail' | 'ecole' | 'proche' | 'autre';
 export type SavedPlace = Place & { id: string; name: string; kind: PlaceKind };

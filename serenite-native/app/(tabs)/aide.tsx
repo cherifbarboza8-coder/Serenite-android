@@ -1,14 +1,14 @@
-import * as Location from 'expo-location';
 import { t } from '../../src/i18n';
 import { router } from 'expo-router';
-import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { mainNumber, useCountry } from '../../src/emergency';
-import { mapsLink } from '../../src/geo';
+import { call, mainNumber, sendPosition, sms, smsTransports } from '../../src/appeler';
+import { useHere } from '../../src/emergency';
+import { onIdfNetwork } from '../../src/stations';
 import { colors, font, radius, shadow, type } from '../../src/theme';
 import Icon, { IconName } from '../../src/ui/Icon';
 import { quickExit } from '../../src/sortie';
-import { Button, Group, Row, tap } from '../../src/ui/kit';
+import { Button, Group, Row, tap, TopScrim } from '../../src/ui/kit';
 
 const KIND_ICON: Record<string, { icon: IconName; bg: string; fg: string }> = {
   general: { icon: 'sos', bg: colors.dangerSoft, fg: colors.danger },
@@ -21,23 +21,14 @@ const KIND_ICON: Record<string, { icon: IconName; bg: string; fg: string }> = {
 
 export default function Help() {
   const insets = useSafeAreaInsets();
-  const country = useCountry();
+  const { country, here } = useHere();
   const main = mainNumber(country);
   const others = country.numbers.filter((x) => x.num !== main.num);
-  const dial = (num: string, sms?: boolean) => Linking.openURL(sms ? `sms:${num}` : `tel:${num}`);
-
-  const sendPosition = async () => {
-    try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== 'granted') throw new Error();
-      const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      await Share.share({ message: t('Je ne me sens pas en sécurité. Ma position : {lien}', { lien: mapsLink({ lat: l.coords.latitude, lng: l.coords.longitude }) }) });
-    } catch {
-      Alert.alert(t('Position indisponible'), t('Active la localisation et réessaie.'));
-    }
-  };
+  const idf = onIdfNetwork(here);
+  const dial = (num: string, text?: boolean) => (text ? sms(num) : call(num));
 
   return (
+    <>
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.page, { paddingTop: insets.top + 16 }]}>
       <View style={{ gap: 4 }}>
         <Text style={type.hero}>{t('Aide')}</Text>
@@ -64,6 +55,15 @@ export default function Help() {
         </Group>
       )}
 
+      {(idf || country.code === 'FR' || country.code === '--') && (
+        <Group title={t('Transports d’Île-de-France')}>
+          <Row icon="phone" iconBg={colors.dangerSoft} iconColor={colors.danger} title="3117" subtitle={t('Alerter dans le métro, le RER, le train, le tram ou le bus')} onPress={() => call('3117')} />
+          <Row icon="message" iconBg={colors.dangerSoft} iconColor={colors.danger} title={t('SMS au 31177')} subtitle={t('Alerter sans parler')} onPress={() => smsTransports()} />
+          <Row icon="subway" title={t('Stations')} subtitle={t('Lignes, sorties, toilettes, signalements')} onPress={() => router.push('/stations')} />
+          <Row icon="suitcase" iconBg="#FDEBCB" iconColor="#A15C00" title={t('Objet perdu ou volé')} subtitle={t('Le retrouver, le déclarer')} onPress={() => router.push('/objet')} />
+        </Group>
+      )}
+
       <Group title={t('Trouver de l’aide autour')}>
         <Row icon="shield" iconBg={colors.successSoft} iconColor={colors.success} title={t('Lieu sûr le plus proche')} subtitle={t('Police, hôpital, pharmacie, hôtel ouverts')} onPress={() => router.push('/refuges')} />
         <Row icon="translate" iconBg="#E6EEFA" iconColor="#2F5DA8" title={t('Phrase d’aide dans la langue locale')} subtitle={t('« Aidez-moi, appelez la police », à montrer')} onPress={() => router.push('/phrase')} />
@@ -83,6 +83,8 @@ export default function Help() {
       <Text style={[type.caption, { textAlign: 'center' }]}>{t('Sortie rapide : ferme Sérénité et ouvre la météo, en un geste.')}</Text>
       <Text style={[type.caption, { textAlign: 'center' }]}>{t('Le 112 fonctionne dans toute l’Europe et sur la plupart des mobiles.')}</Text>
     </ScrollView>
+    <TopScrim />
+    </>
   );
 }
 

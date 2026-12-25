@@ -2,7 +2,7 @@
 import { demo, isDemo } from './ensembleDemo';
 import { getLang, t } from './i18n';
 import { supabase } from './supabase';
-import type { IconName } from './ui/iconNames';
+import type { IconName } from './ui/Icon';
 
 export type Mode = 'metro' | 'train' | 'tram' | 'bus' | 'marche' | 'taxi';
 export type State = 'going' | 'there' | 'home';
