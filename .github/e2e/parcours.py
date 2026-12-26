@@ -30,6 +30,11 @@ def tap(txt):
     b = find(txt)
     if not b: print('ECHEC introuvable', txt, flush=True); fails.append(txt); return
     adb('shell', 'input', 'tap', str((b[0]+b[2])//2), str((b[1]+b[3])//2)); time.sleep(2)
+def exact(txt):
+    for e in nodes():
+        if (e.get('text') or '').strip().lower() == txt.lower():
+            b = [int(v) for v in re.findall(r'\d+', e.get('bounds'))]; adb('shell', 'input', 'tap', str((b[0]+b[2])//2), str((b[1]+b[3])//2)); return
+    print('ECHEC introuvable', txt, flush=True); fails.append(txt)
 P = 'app.serenite.france'
 for x in ('ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS'): adb('shell', 'pm', 'grant', P, 'android.permission.' + x)
 # Les fenêtres « ne répond pas » du téléphone virtuel (lanceur Google) ne doivent pas masquer l'appli.
@@ -52,7 +57,7 @@ if b: adb('shell', 'input', 'tap', str((b[0]+b[2])//2), str((b[1]+b[3])//2)); ti
 adb('shell', 'input', 'text', 'rue%sde%sbourgogne'); check('Rue de Bourgogne', 'Rue trouvée dans la recherche'); time.sleep(2); shot('recherche')
 tap('45000 Orl'); time.sleep(2); shot('rue-choisie')
 adb('shell', 'input', 'tap', '540', '2230'); time.sleep(5)
-shot('trajet'); check('Orl', 'Adresse de départ affichée')
+time.sleep(6); shot('trajet'); check('Orl', 'Adresse de départ affichée', 30)
 tap(T('point de départ', 'starting point')); time.sleep(5); shot('choisir-carte'); check(T('Choisir ce lieu', 'Choose this place'), 'Écran de choix ouvert')
 adb('shell', 'input', 'swipe', '540', '1100', '700', '900', '600'); time.sleep(5); shot('carte-deplacee')
 tap(T('ajouter à mes lieux', 'add to my places')); time.sleep(1); shot('nommer')
@@ -110,7 +115,7 @@ openp('trajet', 5); tap(T('Maison', 'Home')); time.sleep(3); swipe(); time.sleep
 tap(T('Démarrer et envoyer', 'Start and send')); time.sleep(6)
 adb('shell', 'input', 'keyevent', '4'); time.sleep(3); shot('film-en-cours')
 adb('shell', 'input', 'keyevent', '3'); time.sleep(3); adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(5); shot('film-notification'); adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(2)
-openp('trajet', 5); shot('film-retour'); tap(T('Arrêter', 'Stop')); time.sleep(4); shot('film-fin')
+openp('trajet', 5); shot('film-retour'); tap(T('Arrêter le partage', 'Stop sharing')); time.sleep(2); exact(T('Arrêter', 'Stop')); time.sleep(4); shot('film-fin')
 subprocess.run(['adb', 'shell', 'pkill', '-2', 'screenrecord']); film.wait(timeout=60); time.sleep(3)
 adb('pull', '/sdcard/partage.mp4', 'captures/partage.mp4')
 log = adb('logcat', '-d', out=True).decode(errors='ignore')

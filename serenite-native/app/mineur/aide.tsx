@@ -42,7 +42,7 @@ export default function MinorHelp() {
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + 28 }]}>
       <UrgentCard title={t('Tu es en danger ? Va vers d’autres gens et appelle.')} actions={actions} />
-      {family?.status === 'approved' && (
+      {parents.length > 0 && (
         <>
           {state === 'done'
             ? <View style={styles.done} accessibilityLiveRegion="polite"><Icon name="check" size={22} color={colors.success} /><Text style={type.heading}>{t('{nom} : message envoyé', { nom: names(parents) })}</Text></View>

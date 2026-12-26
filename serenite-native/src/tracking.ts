@@ -165,7 +165,7 @@ export async function startTrip(input: StartTripInput): Promise<Trip> {
     foregroundService: {
       notificationTitle: t('Trajet partagé en cours'),
       notificationBody: t('Sérénité partage votre position avec votre proche.'),
-      notificationColor: '#1B6C8C',
+      notificationColor: '#1E5B54',
       killServiceOnDestroy: false,
     },
   });
@@ -209,7 +209,7 @@ export async function getActiveTrip(): Promise<Trip | null> {
       foregroundService: {
         notificationTitle: t('Trajet partagé en cours'),
         notificationBody: t('Sérénité partage votre position avec votre proche.'),
-        notificationColor: '#1B6C8C',
+        notificationColor: '#1E5B54',
       },
     }).catch(() => {});
   }
