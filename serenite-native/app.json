@@ -3,14 +3,14 @@
     "name": "Sérénité",
     "slug": "serenite",
     "scheme": "serenite",
-    "version": "6.0.0",
+    "version": "6.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F2F5F3",
     "ios": {
       "bundleIdentifier": "app.serenite.france",
-      "buildNumber": "23",
+      "buildNumber": "24",
       "supportsTablet": false,
       "infoPlist": {
         "CFBundleDevelopmentRegion": "fr",
@@ -27,7 +27,7 @@
     },
     "android": {
       "package": "app.serenite.france",
-      "versionCode": 23,
+      "versionCode": 24,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#1E5B54",

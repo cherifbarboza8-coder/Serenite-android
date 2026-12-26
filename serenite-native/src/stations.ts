@@ -17,8 +17,8 @@ export const STATIONS: Station[] = D.stations.map(([name, city, lat, lng, l, e, 
 }));
 export const UPDATED = D.maj;
 
-export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const KEYS = STATIONS.map((s) => plain(s.name));
+export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\bst\b/g, 'saint').replace(/\bste\b/g, 'sainte');
+export const KEYS = STATIONS.map((s) => plain(s.name));
 
 export const stationById = (id?: string | number | null) => (id == null || id === '' ? undefined : STATIONS[Number(id)]);
 export const kindsOfStation = (s: Station): LineKind[] => (['metro', 'train', 'tram'] as const).filter((k) => s.lines.some((l) => l.kind === k));

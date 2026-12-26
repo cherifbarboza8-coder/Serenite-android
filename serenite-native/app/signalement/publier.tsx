@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { call, mainNumber } from '../../src/appeler';
+import { getDraft, setDraft } from '../../src/brouillon';
 import { useCountry } from '../../src/emergency';
 import { Place, usePlaceSearch } from '../../src/geo';
 import { t } from '../../src/i18n';
@@ -26,19 +27,20 @@ const SPOTS = ['quai', 'couloir', 'sortie', 'à bord'];
 export default function Publish() {
   const insets = useSafeAreaInsets();
   const country = useCountry();
-  const p = useLocalSearchParams<{ cat?: string; qui?: string; titre?: string; sid?: string }>();
+  const p = useLocalSearchParams<{ cat?: string; qui?: string; titre?: string; sid?: string; recit?: string }>();
+  const [draft] = useState(() => (p.recit ? getDraft() : null));
   const cat = ALL_CATEGORIES.find((c) => c.id === p.cat) ?? ALL_CATEGORIES.find((c) => c.id === 'autre')!;
   // Les mots de la personne à l'écran (« On me suit ») ; le type neutre dans ce qui est publié.
   const shown = (p.titre && [...SITUATIONS.femme, ...SITUATIONS.fragile, ...SITUATIONS.enfant].find((s) => s.id === p.titre)) || cat;
-  const preset = stationById(p.sid);
+  const preset = stationById(draft?.sid ?? p.sid);
 
   const [where, setWhere] = useState<'ici' | 'station' | 'lieu'>(preset ? 'station' : 'ici');
   const [stop, setStop] = useState<Stop | null>(preset ? fromStation(preset) : null);
-  const [line, setLine] = useState('');
-  const [spot, setSpot] = useState('');
+  const [line, setLine] = useState(draft?.line ?? '');
+  const [spot, setSpot] = useState(draft?.spot ?? '');
   const [query, setQuery] = useState('');
   const [place, setPlace] = useState<Place | null>(null);
-  const [detail, setDetail] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(draft?.detail || null);
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState<{ lat: number; lng: number } | null>(null);
   const { results, status } = usePlaceSearch(place ? '' : query);
@@ -69,6 +71,7 @@ export default function Publish() {
       if (error) throw error;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setDone({ lat, lng });
+      setDraft(null);
     } catch (e: any) {
       Alert.alert(t('Publication impossible'), e?.message ?? t('Réessaie.'));
     } finally {
@@ -144,7 +147,7 @@ export default function Publish() {
         ) : (
           <View style={{ gap: 8 }}>
             <Text style={type.section}>{t('Un détail utile')}</Text>
-            <Field placeholder={t('Ce qui s’est passé, en quelques mots')} value={detail} onChangeText={setDetail} maxLength={500} multiline autoFocus />
+            <Field placeholder={t('Ce qui s’est passé, en quelques mots')} value={detail} onChangeText={setDetail} maxLength={500} multiline autoFocus={!draft} />
             <Text style={type.caption}>{t('Décris l’endroit et la méthode (bousculade, faux sondage, téléphone…), pas l’origine ou l’apparence des personnes.')}</Text>
           </View>
         )}

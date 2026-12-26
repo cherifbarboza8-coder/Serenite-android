@@ -75,7 +75,7 @@ export default function Account() {
       <Group>
         <Row icon="trash" iconBg={colors.dangerSoft} iconColor={colors.danger} title={t('Supprimer mon compte')} destructive onPress={remove} />
       </Group>
-      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 6.0.0</Text>
+      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 6.1.0</Text>
     </ScrollView>
   );
 }

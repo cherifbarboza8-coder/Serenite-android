@@ -31,6 +31,7 @@ export default function Witness() {
         {CATEGORIES.map((c) => <Tile key={c.id} label={t(c.label)} icon={c.icon} color={c.color} tint={tintOf(c.color)} onPress={() => router.push({ pathname: '/signalement/publier', params: { cat: c.id, qui: 'temoin' } })} />)}
       </View>
       <Group>
+        <Row icon="edit" title={t('Raconter avec mes mots')} subtitle={t('Écris ou dicte, l’appli prépare le signalement')} onPress={() => router.push('/signalement/raconter')} />
         {OTHER_GROUPS.map((g, i) => (
           <Row key={g.title} icon={LOOK[i].icon} iconBg={tintOf(LOOK[i].color)} iconColor={LOOK[i].color} title={t(g.title)} subtitle={g.items.slice(0, 3).map((x) => t(x.label)).join(', ')} onPress={() => router.push({ pathname: '/signalement/autres', params: { qui: 'temoin', groupe: String(i) } })} />
         ))}
