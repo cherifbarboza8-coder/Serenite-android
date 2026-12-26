@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shortList, useCountry } from '../../src/emergency';
 import { distanceM, fetchPois, formatDistance, LatLng, Place, Poi, POI_LABELS, PoiKind, reverseAddress, usePlaceSearch } from '../../src/geo';
@@ -30,7 +30,7 @@ const KINDS: { id: PoiKind; label: string; icon: IconName; color: string }[] = [
 const kindOf = (k: PoiKind) => KINDS.find((x) => x.id === k)!;
 
 const catOf = (id: string) => ALL_CATEGORIES.find((x) => x.id === id);
-type Selected = { title: string; subtitle: string; point: LatLng; color: string; icon: IconName; pin?: boolean; mine?: boolean; save?: Place } | null;
+type Selected = { title: string; subtitle: string; point: LatLng; color: string; icon: IconName; pin?: boolean; mine?: boolean; save?: Place; incident?: string } | null;
 
 export default function MapHome() {
   const insets = useSafeAreaInsets();
@@ -171,8 +171,24 @@ export default function MapHome() {
       if (!i) return;
       const c = catOf(i.category);
       const when = new Date(i.created_at).toLocaleDateString(getLang() === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long' });
-      setSelected({ title: c ? t(c.label) : t('Signalement'), subtitle: [[i.station, i.line].filter(Boolean).join(', '), t('Signalé le {date}', { date: when }), i.description].filter(Boolean).join(' · '), point: i, color: c?.color ?? colors.accent, icon: c?.icon ?? 'warning' });
+      setSelected({ title: c ? t(c.label) : t('Signalement'), subtitle: [[i.station, i.line].filter(Boolean).join(', '), t('Signalé le {date}', { date: when }), i.description].filter(Boolean).join(' · '), point: i, color: c?.color ?? colors.accent, icon: c?.icon ?? 'warning', incident: i.id });
     }
+  };
+
+  /** Signalement faux, insultant ou qui vise quelqu'un : masqué ici tout de suite, pour tous après trois avis. */
+  const flagAbuse = (id: string) => {
+    const send = async (reason: string) => {
+      const { error } = await supabase.rpc('flag_incident', { p_incident: id, p_reason: reason });
+      if (error) return Alert.alert(t('Impossible'), error.message);
+      setIncidents((l) => l.filter((x) => x.id !== id));
+      setSelected(null);
+      Alert.alert(t('Merci'), t('Il est masqué pour toi. Notre équipe va l’examiner.'));
+    };
+    Alert.alert(t('Quel est le problème ?'), t('Ce signalement sera examiné par Sérénité.'), [
+      { text: t('Annuler'), style: 'cancel' },
+      { text: t('Il est faux'), onPress: () => send('faux') },
+      { text: t('Il vise ou insulte quelqu’un'), onPress: () => send('insulte') },
+    ]);
   };
 
   const sos = () => router.push('/sos');
@@ -290,8 +306,15 @@ export default function MapHome() {
             </View>
             <Pressable onPress={() => setSelected(null)} hitSlop={12} accessibilityLabel={t('Fermer')}><Icon name="close" size={16} color={colors.textMuted} /></Pressable>
           </View>
-{!selected.mine &&           <Button title={t('Y aller à pied')} icon="walk" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${selected.point.lat},${selected.point.lng}&travelmode=walking`)} />}
+          {selected.incident && <Button title={t('Lieu sûr le plus proche')} icon="shield" onPress={() => router.push('/refuges')} />}
+          {!selected.mine && !selected.incident && <Button title={t('Y aller à pied')} icon="walk" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${selected.point.lat},${selected.point.lng}&travelmode=walking`)} />}
           {selected.save && <Button title={t('Ajouter à mes lieux')} icon="plus" variant="tonal" onPress={() => openPicker({ title: t('Nouveau lieu'), save: true, start: selected.save })} />}
+          {selected.incident && (
+            <Pressable onPress={() => { tap(); flagAbuse(selected.incident!); }} style={styles.abuse} accessibilityRole="button">
+              <Icon name="flag" size={16} color={colors.textMuted} />
+              <Text style={type.caption}>{t('Ce signalement pose problème')}</Text>
+            </Pressable>
+          )}
         </View>
       ) : (
         <View style={styles.bottom}>
@@ -367,5 +390,6 @@ const styles = StyleSheet.create({
   sosFloat: { position: 'absolute', left: 12, bottom: 252 },
   sosText: { color: '#fff', ...font.bold, fontSize: 20, letterSpacing: 0.5 },
   sheet: { position: 'absolute', left: 12, right: 12, bottom: 14, backgroundColor: colors.surface, borderRadius: radius.l, padding: 16, gap: 14, ...shadow },
+  abuse: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, marginBottom: -8 },
   sheetIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
 });

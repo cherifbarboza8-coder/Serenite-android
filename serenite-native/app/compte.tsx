@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Lang, setLang, t, useLang } from '../src/i18n';
 import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { PRIVACY_URL } from '../src/config';
+import { PRIVACY_URL, TERMS_URL } from '../src/config';
 import { forgetDevice } from '../src/push';
 import { useProfile } from '../src/profil';
 import { useSession } from '../src/session';
@@ -70,12 +70,13 @@ export default function Account() {
       </Group>
       <Group>
         <Row icon="lock" title={t('Confidentialité')} onPress={() => Linking.openURL(PRIVACY_URL)} />
+        <Row icon="note" title={t('Conditions d’utilisation')} onPress={() => Linking.openURL(TERMS_URL)} />
         <Row icon="logout" title={t('Se déconnecter')} onPress={logout} />
       </Group>
       <Group>
         <Row icon="trash" iconBg={colors.dangerSoft} iconColor={colors.danger} title={t('Supprimer mon compte')} destructive onPress={remove} />
       </Group>
-      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 6.1.0</Text>
+      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 6.1.1</Text>
     </ScrollView>
   );
 }

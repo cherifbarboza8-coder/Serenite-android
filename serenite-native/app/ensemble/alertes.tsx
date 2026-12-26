@@ -71,7 +71,7 @@ export default function AlertsScreen() {
             icon="bell"
             title={web ? t('Alertes dans ce navigateur') : t('Alertes sur ce téléphone')}
             subtitle={admin ? t('Dès qu’une membre est signalée') : t('Départs, réponses et messages')}
-            right={busy ? <ActivityIndicator color={colors.primary} /> : <Switch value={on} disabled={state === 'unsupported' || state === 'install'} onValueChange={toggle} trackColor={{ true: colors.primary }} accessibilityLabel={web ? t('Alertes dans ce navigateur') : t('Alertes sur ce téléphone')} />}
+            right={busy ? <ActivityIndicator color={colors.primary} /> : <Switch value={on} disabled={state === 'unsupported' || state === 'install'} onValueChange={toggle} trackColor={{ true: colors.primary, false: "#C9D3CF" }} accessibilityLabel={web ? t('Alertes dans ce navigateur') : t('Alertes sur ce téléphone')} />}
           />
         </Group>
       )}
@@ -89,8 +89,8 @@ export default function AlertsScreen() {
       {on && !admin && a && (
         <>
           <Group>
-            <Row icon="train" title={t('Nouveaux départs')} right={<Switch value={a.departures} onValueChange={(v) => change({ departures: v })} trackColor={{ true: colors.primary }} accessibilityLabel={t('Nouveaux départs')} />} />
-            <Row icon="message" title={t('Messages du groupe')} right={<Switch value={a.messages} onValueChange={(v) => change({ messages: v })} trackColor={{ true: colors.primary }} accessibilityLabel={t('Messages du groupe')} />} />
+            <Row icon="train" title={t('Nouveaux départs')} right={<Switch value={a.departures} onValueChange={(v) => change({ departures: v })} trackColor={{ true: colors.primary, false: "#C9D3CF" }} accessibilityLabel={t('Nouveaux départs')} />} />
+            <Row icon="message" title={t('Messages du groupe')} right={<Switch value={a.messages} onValueChange={(v) => change({ messages: v })} trackColor={{ true: colors.primary, false: "#C9D3CF" }} accessibilityLabel={t('Messages du groupe')} />} />
           </Group>
           {a.departures && (
             <View style={{ gap: 14 }}>

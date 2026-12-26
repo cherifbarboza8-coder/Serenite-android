@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { t } from '../src/i18n';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PRIVACY_URL, TERMS_URL } from '../src/config';
 import { supabase } from '../src/supabase';
 import { colors, type } from '../src/theme';
 import SymbolHero, { FeatureRow } from '../src/ui/SymbolHero';
@@ -21,7 +22,7 @@ export default function Welcome() {
     if (!email.includes('@') || password.length < 8) {
       return Alert.alert(t('Vérifiez vos informations'), t('Un e-mail valide et un mot de passe d’au moins 8 caractères.'));
     }
-    if (signup && !adult) return Alert.alert(t('Réservé aux majeurs'), t('Sérénité est réservée aux 18 ans et plus.'));
+    if (signup && !adult) return Alert.alert(t('Une dernière étape'), t('Confirme que tu as 18 ans ou plus et que tu acceptes les conditions d’utilisation.'));
     setLoading(true);
     try {
       if (signup) {
@@ -70,9 +71,15 @@ export default function Welcome() {
           <Field icon="lock" placeholder={t('Mot de passe')} value={password} onChangeText={setPassword} secureTextEntry autoComplete={signup ? 'new-password' : 'current-password'} textContentType={signup ? 'newPassword' : 'password'} />
           {signup && (
             <Pressable style={styles.row} onPress={() => setAdult(!adult)}>
-              <Switch value={adult} onValueChange={setAdult} trackColor={{ true: colors.primary }} />
-              <Text style={[type.body, { flex: 1 }]}>{t('J’ai 18 ans ou plus')}</Text>
+              <Switch value={adult} onValueChange={setAdult} trackColor={{ true: colors.primary, false: "#C9D3CF" }} />
+              <Text style={[type.body, { flex: 1 }]}>{t('J’ai 18 ans ou plus et j’accepte les conditions d’utilisation')}</Text>
             </Pressable>
+          )}
+          {signup && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>
+              <Text style={styles.link} accessibilityRole="link" onPress={() => Linking.openURL(TERMS_URL)}>{t('Lire les conditions')}</Text>
+              <Text style={styles.link} accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL)}>{t('Confidentialité')}</Text>
+            </View>
           )}
         </View>
         <Button title={signup ? t('Créer mon compte') : t('Se connecter')} onPress={submit} loading={loading} />
@@ -91,5 +98,6 @@ export default function Welcome() {
 
 const styles = StyleSheet.create({
   page: { paddingHorizontal: 20, gap: 22 },
+  link: { ...type.caption, color: colors.primary, textDecorationLine: 'underline', paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
 });

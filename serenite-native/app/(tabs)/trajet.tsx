@@ -245,7 +245,7 @@ function NewTrip({ onStarted }: { onStarted: (t: Trip) => void }) {
             <Text style={type.heading}>{t('Bien arrivé·e ?')}</Text>
             <Text style={type.caption}>{t('Je reçois un rappel pour confirmer mon arrivée.')}</Text>
           </View>
-          <Switch value={checkin} onValueChange={setCheckin} trackColor={{ true: colors.primary }} />
+          <Switch value={checkin} onValueChange={setCheckin} trackColor={{ true: colors.primary, false: "#C9D3CF" }} />
         </View>
         {checkin && (
           <View style={styles.wrap}>
@@ -257,7 +257,7 @@ function NewTrip({ onStarted }: { onStarted: (t: Trip) => void }) {
             <Text style={type.heading}>{t('Mes copines')}</Text>
             <Text style={type.caption}>{favorites.length ? t('Prévenir aussi : {noms}', { noms: favorites.map((f) => f.name).join(', ') }) : t('Ajoute des proches « Mes copines » pour les prévenir d’un geste.')}</Text>
           </View>
-          <Switch value={group} onValueChange={setGroup} disabled={!favorites.length} trackColor={{ true: colors.primary }} />
+          <Switch value={group} onValueChange={setGroup} disabled={!favorites.length} trackColor={{ true: colors.primary, false: "#C9D3CF" }} />
         </View>
       </Collapsible>
 
@@ -310,7 +310,7 @@ function AddContact({ visible, onClose, onAdd }: { visible: boolean; onClose: ()
             <Text style={type.heading}>{t('Dans « Mes copines »')}</Text>
             <Text style={type.caption}>{t('Prévenue d’un geste à chaque trajet.')}</Text>
           </View>
-          <Switch value={fav} onValueChange={setFav} trackColor={{ true: colors.primary }} />
+          <Switch value={fav} onValueChange={setFav} trackColor={{ true: colors.primary, false: "#C9D3CF" }} />
         </View>
         <Text style={type.caption}>{t('Tes proches restent uniquement sur ce téléphone.')}</Text>
       </View>

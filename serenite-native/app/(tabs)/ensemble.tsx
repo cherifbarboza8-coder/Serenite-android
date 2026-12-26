@@ -177,7 +177,7 @@ function Join({ onJoined, preview }: { onJoined: () => void; preview?: boolean }
       <Field icon="person" placeholder={t('Ton prénom, visible des membres')} value={name} onChangeText={setName} maxLength={40} />
       <Pressable onPress={() => { tap(); setAccept(!accept); }} style={styles.accept} accessibilityRole="switch" accessibilityState={{ checked: accept }}>
         <Text style={[type.body, { flex: 1, fontSize: 16 }]}>{t('Je suis une femme, j’ai été invitée par une femme que je connais et je respecte les règles d’Ensemble.')}</Text>
-        <Switch value={accept} onValueChange={setAccept} trackColor={{ true: colors.primary }} />
+        <Switch value={accept} onValueChange={setAccept} trackColor={{ true: colors.primary, false: "#C9D3CF" }} />
       </Pressable>
       <Button title={t('Entrer dans Ensemble')} onPress={submit} loading={busy} disabled={clean.length !== 8 || name.trim().length < 2 || !accept} />
       <Button title={t('Lire les règles')} variant="plain" onPress={() => router.push('/ensemble/regles')} />
