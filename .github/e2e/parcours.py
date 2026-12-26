@@ -111,7 +111,7 @@ openp('mineur/pense-bete'); tap(T('me suit', 'being followed')); shot('mineur-pe
 openp('famille'); shot('famille'); check('Léa', 'Parent : son enfant')
 # Vidéo demandée par Google : l'utilisateur lance lui-même le partage, la notification reste visible, puis il l'arrête.
 film = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '100', '--bit-rate', '3000000', '--size', '720x1600', '/sdcard/partage.mp4'])
-openp('trajet', 5); tap(T('Maison', 'Home')); time.sleep(3); swipe(); time.sleep(2)
+openp('trajet', 5); exact(T('Maison', 'Home')); time.sleep(3); swipe(); time.sleep(2)
 tap(T('Démarrer et envoyer', 'Start and send')); time.sleep(6)
 adb('shell', 'input', 'keyevent', '4'); time.sleep(3); shot('film-en-cours')
 adb('shell', 'input', 'keyevent', '3'); time.sleep(3); adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(5); shot('film-notification'); adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(2)
