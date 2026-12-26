@@ -9,7 +9,7 @@ export type SavedPlace = Place & { id: string; name: string; kind: PlaceKind };
 export const PLACE_KINDS: { id: PlaceKind; label: string; icon: IconName }[] = [
   { id: 'maison', label: 'Maison', icon: 'home' },
   { id: 'travail', label: 'Travail', icon: 'bag' },
-  { id: 'ecole', label: 'École', icon: 'child' },
+  { id: 'ecole', label: 'École', icon: 'backpack' },
   { id: 'proche', label: 'Chez un proche', icon: 'heart' },
   { id: 'autre', label: 'Autre', icon: 'pin' },
 ];

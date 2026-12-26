@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { openFamily } from './famille';
 import { supabase } from './supabase';
 
 type Ctx = { session: Session | null | undefined; name: string; setName: (n: string) => void };
@@ -19,6 +20,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => { if (session !== undefined) openFamily(session?.user); }, [session?.user.id, session === undefined]);
 
   useEffect(() => {
     if (!session) return;

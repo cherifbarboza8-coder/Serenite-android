@@ -53,7 +53,18 @@ function words(kind: string, p: Record<string, string>, lang: string): { title: 
     case 'cancelled': return { title: fr ? 'Départ annulé' : 'Departure cancelled', body: trip };
     case 'godchild': return { title: fr ? `${p.who} a rejoint Ensemble` : `${p.who} joined Ensemble`, body: fr ? 'Tu es sa marraine. Merci de veiller sur elle.' : 'You are her sponsor. Thank you for looking out for her.' };
     case 'report': return { title: fr ? 'Signalement dans Ensemble' : 'Report in Ensemble', body: fr ? 'À examiner sur sereniteapp.com/admin' : 'Review it on sereniteapp.com/admin' };
-    case 'test': return { title: fr ? 'Les alertes fonctionnent' : 'Alerts are working', body: fr ? 'Tu seras prévenue ici des départs Ensemble.' : 'You will hear about Ensemble departures here.' };
+    case 'test': return { title: fr ? 'Les alertes fonctionnent' : 'Alerts are working', body: fr ? 'Les prochaines arriveront ici.' : 'The next ones will show up here.' };
+    // Famille : messages prédéfinis entre un mineur et ses parents.
+    case 'f_pars': return { title: fr ? `${p.who} : « Je pars »` : `${p.who}: “I’m leaving”`, body: fr ? 'Touche pour suivre le trajet.' : 'Tap to follow the trip.' };
+    case 'f_arrive': return { title: fr ? `${p.who} : « C’est bon, j’y suis »` : `${p.who}: “I’m here”`, body: fr ? 'Le partage du trajet est terminé.' : 'Trip sharing has ended.' };
+    case 'f_retard': return { title: fr ? `${p.who} : « Je vais être en retard »` : `${p.who}: “I’m going to be late”`, body: '' };
+    case 'f_cherche': return { title: fr ? `${p.who} : « Viens me chercher »` : `${p.who}: “Come and get me”`, body: fr ? 'Touche pour voir où c’est.' : 'Tap to see where.' };
+    case 'f_appelle': return { title: fr ? `${p.who} : « Appelle-moi »` : `${p.who}: “Call me”`, body: '' };
+    case 'f_aide': return { title: fr ? `${p.who} a besoin d’aide` : `${p.who} needs help`, body: fr ? 'Appelle tout de suite. Touche pour voir sa position.' : 'Call right now. Tap to see the location.' };
+    case 'f_arret': return { title: fr ? `${p.who} a arrêté le partage du trajet` : `${p.who} stopped sharing the trip`, body: fr ? 'Avant l’arrivée prévue.' : 'Before the planned arrival.' };
+    case 'f_ok': return { title: `${p.who} : « OK »`, body: '' };
+    case 'f_jarrive': return { title: fr ? `${p.who} : « J’arrive »` : `${p.who}: “I’m on my way”`, body: '' };
+    case 'f_ou_es_tu': return { title: fr ? `${p.who} : « Tu es où ? »` : `${p.who}: “Where are you?”`, body: '' };
     default: return { title: 'Sérénité', body: '' };
   }
 }
@@ -93,12 +104,12 @@ async function googleToken(cfg: Fcm): Promise<string> {
   return token;
 }
 
-async function sendFcm(cfg: Fcm, d: Device, m: { title: string; body: string; url: string; tag: string }): Promise<'ok' | 'gone'> {
+async function sendFcm(cfg: Fcm, d: Device, m: { title: string; body: string; url: string; tag: string; channel: string }): Promise<'ok' | 'gone'> {
   const r = await fetch(`https://fcm.googleapis.com/v1/projects/${cfg.project}/messages:send`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${await googleToken(cfg)}`, 'Content-Type': 'application/json' },
     // « data » seul : l'appli affiche l'alerte elle-même, et sait quoi ouvrir quand on la touche.
-    body: JSON.stringify({ message: { token: d.token, android: { priority: 'HIGH', ttl: '3600s' }, data: { title: m.title, message: m.body, tag: m.tag, channelId: 'ensemble', color: '#1E5B54', body: JSON.stringify({ url: m.url }) } } }),
+    body: JSON.stringify({ message: { token: d.token, android: { priority: 'HIGH', ttl: '3600s' }, data: { title: m.title, message: m.body, tag: m.tag, channelId: m.channel, color: '#1E5B54', body: JSON.stringify({ url: m.url }) } } }),
   });
   if (r.ok) return 'ok';
   const text = await r.text();
@@ -139,8 +150,10 @@ Deno.serve(async (req) => {
     const job = await rpc<Job | null>('push_take', { p_id: id });
     if (!job) return json({ sent: 0 });
     const cfg = job.devices.some((d) => d.kind === 'fcm') ? await rpc<Fcm | null>('push_key', { p_name: 'fcm', p_value: null }) : null;
-    const url = job.params.group ? `/ensemble/${job.params.group}` : '/ensemble';
-    const tag = `${job.kind === 'departure' ? 'depart' : job.kind === 'message' ? 'message' : 'groupe'}-${job.params.group ?? job.kind}`;
+    const family = job.params.family;
+    const url = family ? (family === 'parent' ? '/famille' : '/mineur') : job.params.group ? `/ensemble/${job.params.group}` : '/ensemble';
+    const channel = family ? 'famille' : 'ensemble';
+    const tag = family ? job.kind : `${job.kind === 'departure' ? 'depart' : job.kind === 'message' ? 'message' : 'groupe'}-${job.params.group ?? job.kind}`;
     let sent = 0;
     const errors: string[] = [];
     const gone: string[] = [];
@@ -148,7 +161,7 @@ Deno.serve(async (req) => {
     await Promise.all(Array.from({ length: 10 }, async () => {
       for (let d = queue.pop(); d; d = queue.pop()) {
         if (d.kind === 'fcm' && !cfg) continue;
-        const m = { ...words(job.kind, job.params, d.lang), url, tag };
+        const m = { ...words(job.kind, job.params, d.lang), url, tag, channel };
         try {
           const r = d.kind === 'fcm' ? await sendFcm(cfg!, d, m) : await sendWeb(d, m);
           if (r === 'ok') sent++;

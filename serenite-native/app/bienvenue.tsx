@@ -3,6 +3,7 @@ import { t } from '../src/i18n';
 import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PRIVACY_URL, TERMS_URL } from '../src/config';
+import { birth } from '../src/famille';
 import { supabase } from '../src/supabase';
 import { colors, type } from '../src/theme';
 import SymbolHero, { FeatureRow } from '../src/ui/SymbolHero';
@@ -14,7 +15,9 @@ export default function Welcome() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [adult, setAdult] = useState(false);
+  const [agree, setAgree] = useState(false);
+  const [month, setMonth] = useState('');
+  const [year, setYear] = useState('');
   const [loading, setLoading] = useState(false);
   const signup = mode === 'signup';
 
@@ -22,11 +25,14 @@ export default function Welcome() {
     if (!email.includes('@') || password.length < 8) {
       return Alert.alert(t('Vérifiez vos informations'), t('Un e-mail valide et un mot de passe d’au moins 8 caractères.'));
     }
-    if (signup && !adult) return Alert.alert(t('Une dernière étape'), t('Confirme que tu as 18 ans ou plus et que tu acceptes les conditions d’utilisation.'));
+    const b = birth(month, year);
+    if (signup && !b) return Alert.alert(t('Date de naissance'), t('Indique le mois et l’année, par exemple 04 et 2009.'));
+    if (signup && !agree) return Alert.alert(t('Une dernière étape'), t('Accepte les conditions d’utilisation pour continuer.'));
+    if (signup && b!.age < 13) return Alert.alert(t('Compte impossible'), t('Sérénité ne peut pas encore ouvrir de compte pour toi. Parles-en à un parent.'));
     setLoading(true);
     try {
       if (signup) {
-        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim() }, emailRedirectTo: 'https://sereniteapp.com/compte-confirme' } });
+        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim(), ...(b!.age < 18 ? { minor_until: b!.until } : {}) }, emailRedirectTo: 'https://sereniteapp.com/compte-confirme' } });
         if (error) throw error;
         if (!data.session) {
           Alert.alert(t('Confirmez votre e-mail'), t('Ouvrez le lien reçu par e-mail, puis connectez-vous.'));
@@ -70,9 +76,19 @@ export default function Welcome() {
           <Field icon="message" placeholder={t('E-mail')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
           <Field icon="lock" placeholder={t('Mot de passe')} value={password} onChangeText={setPassword} secureTextEntry autoComplete={signup ? 'new-password' : 'current-password'} textContentType={signup ? 'newPassword' : 'password'} />
           {signup && (
-            <Pressable style={styles.row} onPress={() => setAdult(!adult)}>
-              <Switch value={adult} onValueChange={setAdult} trackColor={{ true: colors.primary, false: "#C9D3CF" }} />
-              <Text style={[type.body, { flex: 1 }]}>{t('J’ai 18 ans ou plus et j’accepte les conditions d’utilisation')}</Text>
+            <View style={{ gap: 8, paddingTop: 4 }}>
+              <Text style={type.heading}>{t('Ta date de naissance')}</Text>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flex: 2 }}><Field placeholder={t('Mois (MM)')} value={month} onChangeText={(v) => setMonth(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={2} /></View>
+                <View style={{ flex: 3 }}><Field placeholder={t('Année (AAAA)')} value={year} onChangeText={(v) => setYear(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={4} /></View>
+              </View>
+              <Text style={type.caption}>{t('Elle sert à te montrer les bons écrans.')}</Text>
+            </View>
+          )}
+          {signup && (
+            <Pressable style={styles.row} onPress={() => setAgree(!agree)}>
+              <Switch value={agree} onValueChange={setAgree} trackColor={{ true: colors.primary, false: "#C9D3CF" }} />
+              <Text style={[type.body, { flex: 1 }]}>{t('J’accepte les conditions d’utilisation')}</Text>
             </Pressable>
           )}
           {signup && (

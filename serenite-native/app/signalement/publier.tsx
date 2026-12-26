@@ -31,7 +31,7 @@ export default function Publish() {
   const [draft] = useState(() => (p.recit ? getDraft() : null));
   const cat = ALL_CATEGORIES.find((c) => c.id === p.cat) ?? ALL_CATEGORIES.find((c) => c.id === 'autre')!;
   // Les mots de la personne à l'écran (« On me suit ») ; le type neutre dans ce qui est publié.
-  const shown = (p.titre && [...SITUATIONS.femme, ...SITUATIONS.fragile, ...SITUATIONS.enfant].find((s) => s.id === p.titre)) || cat;
+  const shown = (p.titre && [...SITUATIONS.femme, ...SITUATIONS.fragile].find((s) => s.id === p.titre)) || cat;
   const preset = stationById(draft?.sid ?? p.sid);
 
   const [where, setWhere] = useState<'ici' | 'station' | 'lieu'>(preset ? 'station' : 'ici');

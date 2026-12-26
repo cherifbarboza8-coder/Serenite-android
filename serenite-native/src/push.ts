@@ -16,7 +16,15 @@ export async function status(): Promise<PushStatus> {
   return !perm.granted && !perm.canAskAgain ? 'denied' : 'off';
 }
 
+async function channels() {
+  // Écran verrouillé : le texte n'est montré que si le téléphone l'autorise.
+  const base = { lightColor: '#1E5B54', lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE };
+  await Notifications.setNotificationChannelAsync('ensemble', { ...base, name: t('Alertes Ensemble'), importance: Notifications.AndroidImportance.HIGH });
+  await Notifications.setNotificationChannelAsync('famille', { ...base, name: t('Messages de la famille'), importance: Notifications.AndroidImportance.MAX });
+}
+
 async function register() {
+  await channels();
   const token = String((await Notifications.getDevicePushTokenAsync()).data);
   if (!E2E) {
     const { error } = await supabase.rpc('register_device', { p_kind: 'fcm', p_token: token, p_p256dh: null, p_auth: null, p_lang: getLang() });
@@ -27,12 +35,8 @@ async function register() {
 
 export async function enable(): Promise<PushStatus> {
   if (Platform.OS !== 'android') return 'unsupported';
-  // Le canal doit exister avant la demande d'autorisation (Android 13 et plus).
-  await Notifications.setNotificationChannelAsync('ensemble', {
-    name: t('Alertes Ensemble'), importance: Notifications.AndroidImportance.HIGH, lightColor: '#1E5B54',
-    // Écran verrouillé : le texte n'est montré que si le téléphone l'autorise.
-    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
-  });
+  // Les canaux doivent exister avant la demande d'autorisation (Android 13 et plus).
+  await channels();
   const perm = await Notifications.requestPermissionsAsync();
   if (!perm.granted) return perm.canAskAgain ? 'off' : 'denied';
   await register();

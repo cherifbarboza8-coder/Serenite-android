@@ -1,5 +1,5 @@
-// Alertes Ensemble du site : affiche l'alerte, puis ouvre le départ concerné. Ne garde rien en mémoire.
-const safe = (u) => (typeof u === 'string' && /^\/ensemble(\/[0-9a-f-]{36})?$/.test(u) ? u : '/ensemble');
+// Alertes du site (Ensemble, famille) : affiche l'alerte, puis ouvre le départ concerné. Ne garde rien en mémoire.
+const safe = (u) => (typeof u === 'string' && /^\/(famille|mineur|ensemble(\/[0-9a-f-]{36})?)$/.test(u) ? u : '/ensemble');
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (e) => {
@@ -9,7 +9,7 @@ self.addEventListener('push', (e) => {
   e.waitUntil((async () => {
     const pages = await self.clients.matchAll({ type: 'window' });
     // La discussion est déjà sous les yeux : pas d'alerte.
-    if (url !== '/ensemble' && pages.some((p) => p.focused && new URL(p.url).pathname === '/app' + url)) return;
+    if (url.startsWith('/ensemble/') && pages.some((p) => p.focused && new URL(p.url).pathname === '/app' + url)) return;
     await self.registration.showNotification(m.title || 'Sérénité', { body: m.body || '', tag: m.tag, renotify: !!m.tag, icon: '/app/icon-192.png', data: { url } });
   })());
 });

@@ -70,9 +70,8 @@ export const OTHER_CATEGORIES = OTHER_GROUPS.flatMap((g) => g.items);
 const byId = (id: string, label?: string): Category => { const c = [...CATEGORIES, ...OTHER_CATEGORIES].find((x) => x.id === id)!; return label ? { ...c, label } : c; };
 
 /* ---------- Profil : gardé sur le téléphone, jamais envoyé ---------- */
-export type Profile = 'enfant' | 'femme' | 'fragile' | 'autre' | 'nsp';
+export type Profile = 'femme' | 'fragile' | 'autre' | 'nsp';
 export const PROFILES: { id: Profile; label: string; short: string; icon: IconName; color: string; tint: string }[] = [
-  { id: 'enfant', label: 'Enfant ou ado', short: 'Enfant ou ado', icon: 'child', color: NUIT, tint: tintOf(NUIT) },
   { id: 'femme', label: 'Femme', short: 'Femme', icon: 'woman', color: ROSE, tint: tintOf(ROSE) },
   { id: 'fragile', label: 'Personne âgée ou en situation de handicap', short: 'Âge ou handicap', icon: 'care', color: AMBRE, tint: tintOf(AMBRE) },
   { id: 'autre', label: 'Autre profil', short: 'Autre profil', icon: 'person', color: '#1E5B54', tint: '#DCEBE4' },
@@ -86,12 +85,6 @@ export const SITUATIONS: Record<Profile, Situation[]> = {
   fragile: [as(byId('pickpocket', 'On m’a volé')), as(byId('arnaque', 'Arnaque, faux agent')), as(byId('insultes', 'Insultes, menaces')), as(byId('agression'))],
   autre: COMMON,
   nsp: COMMON,
-  enfant: [
-    as({ id: 'suivi', label: 'Quelqu’un me suit', icon: 'follow', color: NUIT }),
-    as({ id: 'peur_adulte', label: 'Un adulte m’a fait peur', icon: 'sad', color: ROUGE }, 'suspect'),
-    as({ id: 'embete', label: 'On m’embête ou on me vole', icon: 'backpack', color: AMBRE }, 'harcelement'),
-    as({ id: 'endroit_peur', label: 'Un endroit qui fait peur', icon: 'moon', color: VIOLET }, 'insecurite'),
-  ],
 };
 export const ALL_CATEGORIES = [...CATEGORIES, ...OTHER_CATEGORIES];
 export const VOL = ['pickpocket', 'arrache', 'vol', 'arnaque'];

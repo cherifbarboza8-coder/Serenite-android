@@ -114,8 +114,13 @@ export async function ensurePermissions(): Promise<{ ok: boolean; background: bo
   return { ok: true, background: bg?.status === 'granted' };
 }
 
+// Émulateur de test : pas de compte, donc pas de base ; le suivi GPS et sa notification sont réels.
+const E2E = process.env.EXPO_PUBLIC_E2E === '1';
+let demo: Trip | null = null;
+
 export async function startTrip(input: StartTripInput): Promise<Trip> {
-  const { data, error } = await supabase
+  if (E2E) demo = { id: 'demo', share_token: 'demo', traveler_name: input.travelerName, contact_name: input.contactName, destination_label: input.destinationLabel, dest_lat: input.destLat, dest_lng: input.destLng, status: 'active', started_at: new Date().toISOString(), ended_at: null, last_lat: null, last_lng: null, last_at: null };
+  const { data, error } = demo ? { data: demo, error: null } : await supabase
     .from('trips')
     .insert({
       traveler_name: input.travelerName || null,
@@ -187,6 +192,7 @@ export async function endTrip(status: 'arrived' | 'stopped') {
 export async function getActiveTrip(): Promise<Trip | null> {
   const active = await readActive();
   if (!active) return null;
+  if (E2E) return demo;
   const { data } = await supabase.from('trips').select('*').eq('id', active.id).maybeSingle();
   if (!data || data.status !== 'active') {
     await AsyncStorage.removeItem(ACTIVE_KEY);

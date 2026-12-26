@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Lang, setLang, t, useLang } from '../src/i18n';
 import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PRIVACY_URL, TERMS_URL } from '../src/config';
+import { unlink, useFamily } from '../src/famille';
 import { forgetDevice } from '../src/push';
 import { useProfile } from '../src/profil';
 import { useSession } from '../src/session';
@@ -14,6 +15,13 @@ import { Button, Field, Group, Row, Segmented } from '../src/ui/kit';
 
 export default function Account() {
   const profile = useProfile();
+  const family = useFamily();
+  const minor = !!family && family.status !== 'adult';
+  const kids = family?.children ?? [];
+  const drop = (id: string, nom: string) => Alert.alert(t('Retirer {nom} ?', { nom }), t('{nom} ne pourra plus voir tes trajets. S’il ne reste aucun parent, ton compte sera bloqué.', { nom }), [
+    { text: t('Annuler'), style: 'cancel' },
+    { text: t('Retirer'), style: 'destructive', onPress: () => { unlink(id).catch((e) => Alert.alert(t('Impossible'), e.message)); } },
+  ]);
   const lang = useLang();
   const { session, name, setName } = useSession();
   const [draft, setDraft] = useState(name);
@@ -66,8 +74,14 @@ export default function Account() {
       </View>
       <Group>
         <Row icon="pin" title={t('Mes lieux')} subtitle={t('Maison, travail, école…')} onPress={() => router.push('/lieux')} />
-        <Row icon="person" title={t('Mon profil d’aide')} subtitle={profile ? t(PROFILES.find((p) => p.id === profile)?.label ?? 'Je préfère ne pas le dire') : t('Pas encore choisi · reste sur ce téléphone')} onPress={() => router.push('/signalement/profil?change=1')} />
+        {!minor && <Row icon="users" title={t('Ma famille')} subtitle={kids.length ? kids.map((k) => k.name).join(', ') : t('Autoriser le compte de mon enfant')} onPress={() => router.push('/famille')} />}
+        {!minor && <Row icon="person" title={t('Mon profil d’aide')} subtitle={profile ? t(PROFILES.find((p) => p.id === profile)?.label ?? 'Je préfère ne pas le dire') : t('Pas encore choisi · reste sur ce téléphone')} onPress={() => router.push('/signalement/profil?change=1')} />}
       </Group>
+      {minor && !!family?.parents?.length && (
+        <Group title={t('Qui voit mes trajets')}>
+          {family.parents.map((p) => <Row key={p.id} icon="person" title={p.name} subtitle={t('Toucher pour retirer')} onPress={() => drop(p.id, p.name)} />)}
+        </Group>
+      )}
       <Group>
         <Row icon="lock" title={t('Confidentialité')} onPress={() => Linking.openURL(PRIVACY_URL)} />
         <Row icon="note" title={t('Conditions d’utilisation')} onPress={() => Linking.openURL(TERMS_URL)} />

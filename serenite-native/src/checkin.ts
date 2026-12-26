@@ -14,12 +14,14 @@ Notifications.setNotificationHandler({
   },
 });
 
-export async function scheduleCheckin(minutes: number) {
+export async function scheduleCheckin(minutes: number, minor = false) {
   const perm = await Notifications.requestPermissionsAsync();
   if (!perm.granted) return false;
   await cancelCheckin();
   const id = await Notifications.scheduleNotificationAsync({
-    content: { title: t('Bien arrivé·e ?'), body: t('Ouvre Sérénité et confirme ton arrivée : ton proche sera rassuré.') },
+    content: minor
+      ? { title: t('Tu y es ?'), body: t('Ouvre Sérénité et touche « C’est bon, j’y suis ».') }
+      : { title: t('Bien arrivé·e ?'), body: t('Ouvre Sérénité et confirme ton arrivée : ton proche sera rassuré.') },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: minutes * 60 },
   });
   await AsyncStorage.setItem(KEY, id);

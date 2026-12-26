@@ -152,13 +152,13 @@ const styles = StyleSheet.create({
 });
 
 /** Puce sélectionnable (choix rapides). */
-export function Chip({ label, icon, selected, onPress, iconColor }: { label: string; icon?: IconName; selected?: boolean; onPress: () => void; iconColor?: string }) {
+export function Chip({ label, icon, selected, onPress, iconColor, tint }: { label: string; icon?: IconName; selected?: boolean; onPress: () => void; iconColor?: string; tint?: string }) {
   return (
     <Pressable
       onPress={() => { tap(); onPress(); }}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      style={[chip.base, selected && chip.on]}
+      style={[chip.base, !!tint && { backgroundColor: tint }, selected && chip.on]}
     >
       {icon && <Icon name={icon} size={18} color={selected ? '#fff' : iconColor ?? colors.text} />}
       <Text style={[chip.text, selected && { color: '#fff' }]}>{label}</Text>
