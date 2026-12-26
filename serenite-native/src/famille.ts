@@ -52,7 +52,7 @@ export async function refreshFamily(): Promise<void> {
   const me = owner;
   const { data, error } = await supabase.rpc('my_family');
   if (me !== owner) return;
-  if (error || !data) throw new Error(error?.message ?? t('Pas de connexion. Réessaie dans un instant.'));
+  if (error || !data?.status) throw new Error(error?.message ?? t('Pas de connexion. Réessaie dans un instant.'));
   put(data as Family);
   await AsyncStorage.setItem(key(me), JSON.stringify(data)).catch(() => {});
 }
