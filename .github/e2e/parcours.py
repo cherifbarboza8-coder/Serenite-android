@@ -35,6 +35,11 @@ for x in ('ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'POST_NOTIFICATIONS'
 # Les fenêtres « ne répond pas » du téléphone virtuel (lanceur Google) ne doivent pas masquer l'appli.
 adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
 adb('emu', 'geo', 'fix', '1.9093', '47.9029')
+# Appli en français et barre d'état propre : les captures servent aussi à la fiche du Play Store.
+print('langue appli', adb('shell', 'cmd', 'locale', 'set-app-locales', P, '--locales', 'fr-FR'), flush=True)
+adb('shell', 'settings', 'put', 'global', 'sysui_demo_allowed', '1')
+for x in (['enter'], ['clock', '-e', 'hhmm', '2215'], ['battery', '-e', 'level', '100', '-e', 'plugged', 'false'], ['network', '-e', 'wifi', 'show', '-e', 'level', '4', '-e', 'mobile', 'hide'], ['notifications', '-e', 'visible', 'false']):
+    adb('shell', 'am', 'broadcast', '-a', 'com.android.systemui.demo', '-e', 'command', *x)
 adb('shell', 'am', 'start', '-n', f'{P}/.MainActivity'); time.sleep(20)
 adb('emu', 'geo', 'fix', '1.9093', '47.9029'); time.sleep(4); shot('carte')
 EN = bool(find('Report') or find('Share my trip'))
