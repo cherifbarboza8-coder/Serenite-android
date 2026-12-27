@@ -88,6 +88,8 @@ jobs:
   ios:
     runs-on: macos-26
     timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
         with: {persist-credentials: false}
@@ -110,3 +112,22 @@ jobs:
           name: serenite-native-ios-simulateur
           path: serenite-native/ios/Serenite-simulateur.zip
           retention-days: 30
+      - name: Ouvrir l'appli sur un iPhone simulé (échoue si elle plante)
+        run: |
+          APP=$(ls -d ios/build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[(k,x['name'],x['udid']) for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]; l.sort(key=lambda t:('Pro Max' in t[1],t[0],t[1])); print(l[-1][2]); print(l[-1][:2],file=sys.stderr)")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 || true
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" app.serenite.france -AppleLanguages "(fr)" -AppleLocale fr_FR
+          sleep 30
+          xcrun simctl io "$UDID" screenshot --type=png iphone-accueil.png
+          xcrun simctl spawn "$UDID" launchctl list | grep app.serenite.france && echo "Sérénité tourne sur iPhone : OK"
+      - name: Publier la photo de l'essai iPhone
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test -f iphone-accueil.png || exit 0
+          gh release view iphone-essai --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create iphone-essai --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Essais iPhone (simulateur)" --notes "Photos prises automatiquement sur un iPhone simulé."
+          gh release upload iphone-essai iphone-accueil.png --clobber --repo "$GITHUB_REPOSITORY"

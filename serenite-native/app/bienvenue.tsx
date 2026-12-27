@@ -58,7 +58,8 @@ export default function Welcome() {
 
   const reset = async () => {
     if (!email.includes('@')) return Alert.alert(t('Mot de passe oublié'), t('Saisissez d’abord votre e-mail.'));
-    await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: 'https://sereniteapp.com/nouveau-mot-de-passe' });
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: 'https://sereniteapp.com/nouveau-mot-de-passe' });
+    if (error) return Alert.alert(t('E-mail non envoyé'), t('Attends quelques minutes, puis réessaie.'));
     Alert.alert(t('E-mail envoyé'), t('Si un compte existe, un lien vous attend pour choisir un nouveau mot de passe.'));
   };
 

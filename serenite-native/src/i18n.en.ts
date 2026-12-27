@@ -167,6 +167,8 @@ export const EN: Record<string, string> = {
   'Mot de passe oublié': 'Forgot password',
   'Saisissez d’abord votre e-mail.': 'Enter your email first.',
   'E-mail envoyé': 'Email sent',
+  'E-mail non envoyé': 'Email not sent',
+  'Attends quelques minutes, puis réessaie.': 'Wait a few minutes, then try again.',
   'Si un compte existe, un lien vous attend pour choisir un nouveau mot de passe.': 'If an account exists, a link is waiting for you to choose a new password.',
   'Créez votre compte': 'Create your account',
   'Bienvenue dans Sérénité': 'Welcome to Sérénité',
