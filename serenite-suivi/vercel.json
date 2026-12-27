@@ -1,5 +1,12 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/agents",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/suivi/:token",
@@ -71,7 +78,7 @@
       ]
     },
     {
-      "source": "/(agents|admin)(.*)",
+      "source": "/admin(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

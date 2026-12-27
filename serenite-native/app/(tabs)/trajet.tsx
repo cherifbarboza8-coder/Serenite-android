@@ -369,7 +369,8 @@ function ActiveTrip({ trip, onEnded }: { trip: Trip; onEnded: () => void }) {
         <NativeMap center={me ?? dest} zoom={15} showUser path={path} points={points} interactive={false} style={{ height: width * 0.7 }} />
         <View style={{ padding: 18, gap: 8 }}>
           <Pill label={t('En direct')} />
-          <Text style={type.title}>{cur.contact_name ? t(cur.contact_name.includes(',') ? '{nom} vous suivent' : '{nom} vous suit', { nom: cur.contact_name }) : t('Ton proche te suit')}</Text>
+          <Text style={type.title}>{t('Trajet partagé en cours')}</Text>
+          <Text style={type.muted}>{cur.contact_name ? t('Pour {nom}. Vérifie que le lien a bien été reçu.', { nom: cur.contact_name }) : t('Vérifie que ton proche a bien reçu le lien.')}</Text>
           {cur.destination_label ? (
             <Text style={type.muted} numberOfLines={2}>
               {cur.destination_label.split(',')[0]}{me && dest ? ` · encore ${formatDistance(distanceM(me, dest))}` : ''}

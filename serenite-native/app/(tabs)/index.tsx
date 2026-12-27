@@ -322,7 +322,7 @@ export default function MapHome() {
             <View style={styles.shareIcon}><Icon name={trip ? 'navigate' : 'walk'} size={20} color="#fff" /></View>
             <View style={{ flexShrink: 1 }}>
               <Text style={styles.shareTitle}>{trip ? t('Trajet en cours') : t('Partager mon trajet')}</Text>
-              <Text style={styles.shareSub} numberOfLines={1}>{trip ? t('{nom} vous suit', { nom: trip.contact_name || t('Vos proches') }) : t('Suivi privé par vos proches')}</Text>
+              <Text style={styles.shareSub} numberOfLines={1}>{trip ? t('Partage par lien actif') : t('Suivi privé par vos proches')}</Text>
             </View>
             {trip && <View style={styles.liveDot} />}
           </Pressable>

@@ -3,7 +3,6 @@ const sb = createClient('https://rnrfenhyrxppzfuaptaj.supabase.co', 'sb_publisha
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
 const esc = (t) => { const d = document.createElement('div'); d.textContent = t ?? ''; return d.innerHTML; };
-const ORGS = { police_nationale:'Police nationale', gendarmerie:'Gendarmerie', police_municipale:'Police municipale', gpsr:'GPSR (RATP)', suge:'SUGE (SNCF)', pompiers:'Pompiers', autre:'Autre' };
 const date = (d) => new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 $('#logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
@@ -31,19 +30,9 @@ function login() {
 
 const MOTIFS = { faux:'faux', insulte:'vise ou insulte quelqu’un', vie_privee:'vie privée' };
 function render(d, flagged) {
-  const pending = d.agents.filter((a) => a.status === 'pending');
   const open = d.reports.filter((r) => r.status === 'open');
   app.innerHTML = `
-  <div class="card"><h1>Tableau de bord</h1><p class="muted">${pending.length} agent(s) à vérifier · ${d.members.filter((m) => m.status === 'active').length} membre(s) Ensemble · ${open.length} signalement(s) de membres</p></div>
-
-  <div class="card"><h2>Agents à vérifier</h2>
-    <p class="muted">Vérifie chaque demande : appelle le service ou écris à l’adresse professionnelle avant de valider.</p>
-    <table><tr><th>Agent</th><th>Service</th><th>Contact</th><th></th></tr>
-    ${d.agents.map((a) => `<tr><td><b>${esc(a.full_name)}</b><br><span class="muted">${date(a.created_at)}</span></td>
-      <td>${esc(ORGS[a.organization])}<br><span class="muted">${esc(a.unit)}</span></td>
-      <td>${esc(a.pro_email)}<br><span class="muted">compte : ${esc(a.account_email)}</span></td>
-      <td>${a.status === 'pending' ? `<div class="row"><button data-ok="${a.user_id}">Valider</button><button class="ghost" data-no="${a.user_id}">Refuser</button></div>` : `<span class="tag">${a.status === 'approved' ? 'Validé' : 'Refusé'}</span>`}</td></tr>`).join('') || '<tr><td class="muted">Aucune demande.</td></tr>'}
-    </table></div>
+  <div class="card"><h1>Tableau de bord</h1><p class="muted">${d.members.filter((m) => m.status === 'active').length} membre(s) Ensemble · ${open.length} signalement(s) de membres</p></div>
 
   <div class="card"><h2>Mode Ensemble</h2>
     <p class="muted">Ajoute les premières membres (femmes que tu connais), puis le parrainage prend le relais.</p>
@@ -68,8 +57,6 @@ function render(d, flagged) {
       <td>${r.status === 'open' ? `<div class="row"><button class="red" data-ban="${r.reported_id}">Exclure</button><button class="ghost" data-restore="${r.reported_id}">Sans suite</button></div>` : '<span class="tag">Traité</span>'}</td></tr>`).join('') || '<tr><td class="muted">Aucun signalement.</td></tr>'}
     </table></div>`;
 
-  document.querySelectorAll('[data-ok]').forEach((b) => b.onclick = () => act('admin_review_agent', { p_user: b.dataset.ok, p_status: 'approved' }));
-  document.querySelectorAll('[data-no]').forEach((b) => b.onclick = () => act('admin_review_agent', { p_user: b.dataset.no, p_status: 'rejected' }));
   document.querySelectorAll('[data-ban]').forEach((b) => b.onclick = () => confirm('Exclure cette personne du mode Ensemble ?') && act('admin_ban_member', { p_user: b.dataset.ban }));
   document.querySelectorAll('[data-restore]').forEach((b) => b.onclick = () => confirm('Rétablir l’accès et classer les signalements ?') && act('admin_restore_member', { p_user: b.dataset.restore }));
   document.querySelectorAll('[data-masquer]').forEach((b) => b.onclick = () => act('admin_review_incident', { p_incident: b.dataset.masquer, p_hide: true }));

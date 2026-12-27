@@ -35,7 +35,7 @@ export default function Stations() {
       <Group>
         <Row icon="suitcase" iconBg="#FDEBCB" iconColor="#A15C00" title={t('Objet perdu ou volé')} subtitle={t('Le retrouver, le déclarer')} onPress={() => router.push('/objet')} />
       </Group>
-      <Text style={[type.caption, { textAlign: 'center' }]}>{t('Données : Île-de-France Mobilités et RATP (données ouvertes).')}</Text>
+      <Text style={[type.caption, { textAlign: 'center' }]}>{t('Données : Île-de-France Mobilités et RATP (données ouvertes). Sérénité est indépendante de ces organismes.')}</Text>
     </ScrollView>
   );
 }

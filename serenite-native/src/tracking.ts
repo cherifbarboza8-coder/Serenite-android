@@ -8,7 +8,6 @@ import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 import { ARRIVAL_RADIUS_M } from './config';
 import { distanceM } from './geo';
-import { activeAlertId, pushAlertPosition } from './alerts';
 import { cancelCheckin } from './checkin';
 import type { Transport } from './shared';
 import { supabase, Trip } from './supabase';
@@ -46,11 +45,8 @@ async function sendPositions(positions: PendingPos[]) {
 async function onLocations({ data, error }: { data?: { locations: Location.LocationObject[] }; error?: unknown }) {
   if (error || !data?.locations?.length) return;
   const active = await readActive();
-  const alertId = await activeAlertId();
-  const lastLoc = data.locations[data.locations.length - 1];
-  if (alertId) await pushAlertPosition(lastLoc.coords.latitude, lastLoc.coords.longitude, lastLoc.coords.accuracy ?? null).catch(() => {});
   if (!active) {
-    if (!alertId) await Loc.stop().catch(() => {});
+    await Loc.stop().catch(() => {});
     return;
   }
   const positions: PendingPos[] = data.locations.map((l) => ({
@@ -214,25 +210,4 @@ export async function getActiveTrip(): Promise<Trip | null> {
     }).catch(() => {});
   }
   return data as Trip;
-}
-
-/** Suivi GPS pour une alerte aux agents, même sans trajet en cours. */
-export async function startAlertTracking() {
-  if (await Loc.hasStarted().catch(() => false)) return;
-  await Location.requestBackgroundPermissionsAsync().catch(() => null);
-  await Loc.start({
-    accuracy: Location.Accuracy.High,
-    timeInterval: 10000,
-    distanceInterval: 10,
-    showsBackgroundLocationIndicator: true,
-    foregroundService: {
-      notificationTitle: t('Alerte envoyée aux agents'),
-      notificationBody: t('Sérénité partage votre position avec les agents vérifiés.'),
-      notificationColor: '#C62828',
-    },
-  }).catch(() => {});
-}
-
-export async function stopIfIdle() {
-  if (!(await readActive()) && !(await activeAlertId())) await Loc.stop().catch(() => {});
 }
