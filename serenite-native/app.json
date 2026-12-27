@@ -3,7 +3,7 @@
     "name": "Sérénité",
     "slug": "serenite",
     "scheme": "serenite",
-    "version": "6.1.1",
+    "version": "6.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -27,7 +27,7 @@
     },
     "android": {
       "package": "app.serenite.france",
-      "versionCode": 25,
+      "versionCode": 26,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#1E5B54",

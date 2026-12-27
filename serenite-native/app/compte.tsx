@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Lang, setLang, t, useLang } from '../src/i18n';
 import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PRIVACY_URL, TERMS_URL } from '../src/config';
+import { me as loadMe, setMySex, Sex, SEXES } from '../src/ensemble';
 import { unlink, useFamily } from '../src/famille';
 import { forgetDevice } from '../src/push';
 import { useProfile } from '../src/profil';
@@ -11,7 +12,7 @@ import { PROFILES } from '../src/shared';
 import { supabase } from '../src/supabase';
 import { colors, font, type } from '../src/theme';
 import { endTrip } from '../src/tracking';
-import { Button, Field, Group, Row, Segmented } from '../src/ui/kit';
+import { Button, Chip, Field, Group, Row, Segmented } from '../src/ui/kit';
 
 export default function Account() {
   const profile = useProfile();
@@ -26,6 +27,14 @@ export default function Account() {
   const { session, name, setName } = useSession();
   const [draft, setDraft] = useState(name);
   const [saving, setSaving] = useState(false);
+  // Comptes créés avant la question : on la pose une fois ici.
+  const [askSex, setAskSex] = useState(false);
+  const adult = family?.status === 'adult';
+  useEffect(() => { if (adult) loadMe().then((m) => setAskSex(m.ready && m.sex === null)).catch(() => {}); }, [adult]);
+  const answer = (s: Sex, label: string) => Alert.alert(t(label), t('Cette réponse ne pourra plus être changée ici. Elle n’est jamais affichée aux autres.'), [
+    { text: t('Annuler'), style: 'cancel' },
+    { text: t('Enregistrer'), onPress: () => { setMySex(s).then(() => setAskSex(false)).catch((e) => Alert.alert(t('Enregistrement impossible'), e.message)); } },
+  ]);
 
   const save = async () => {
     setSaving(true);
@@ -68,6 +77,15 @@ export default function Account() {
         <Field icon="person" value={draft} onChangeText={setDraft} maxLength={60} />
         {draft.trim() !== name && <Button title={t('Enregistrer')} onPress={save} loading={saving} />}
       </View>
+      {askSex && (
+        <View style={{ gap: 10 }}>
+          <Text style={styles.label}>{t('Tu es…')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {SEXES.map((s) => <Chip key={s.id} label={t(s.label)} onPress={() => answer(s.id, s.label)} />)}
+          </View>
+          <Text style={[type.caption, { marginLeft: 4 }]}>{t('Sert à réserver l’espace Ensemble aux femmes. Jamais affiché aux autres.')}</Text>
+        </View>
+      )}
       <View style={{ gap: 10 }}>
         <Text style={styles.label}>{t('Langue')}</Text>
         <Segmented<Lang> options={[{ id: 'fr', label: 'Français', icon: 'globe' }, { id: 'en', label: 'English', icon: 'globe' }]} value={lang} onChange={(l) => setLang(l)} />
@@ -90,7 +108,7 @@ export default function Account() {
       <Group>
         <Row icon="trash" iconBg={colors.dangerSoft} iconColor={colors.danger} title={t('Supprimer mon compte')} destructive onPress={remove} />
       </Group>
-      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 6.1.1</Text>
+      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 6.2.0</Text>
     </ScrollView>
   );
 }

@@ -15,7 +15,10 @@ export type Person = { user_id: string; display_name: string; is_me: boolean; st
 export type Message = { id: number; body: string; created_at: string; author: string; is_me: boolean };
 export type Invite = { code: string | null; label: string | null; expires_at: string; used_at: string | null; member_name: string | null; member_status: string | null };
 export type Status = 'none' | 'active' | 'suspended' | 'banned';
-export type Me = { status: Status; admin: boolean; can_sponsor: boolean; sponsor_from: string | null; ready: boolean };
+export type Sex = 'f' | 'h' | 'x';
+export const SEXES: { id: Sex; label: string }[] = [{ id: 'f', label: 'Une femme' }, { id: 'h', label: 'Un homme' }, { id: 'x', label: 'Je préfère ne pas le dire' }];
+/** essai : période de test, Ensemble est ouvert à tous les testeurs adultes. */
+export type Me = { status: Status; admin: boolean; can_sponsor: boolean; sponsor_from: string | null; ready: boolean; essai?: boolean; sex?: Sex | null };
 export type NewDeparture = {
   mode: Mode; line: string; direction: string; station: string; meeting_point: string | null; lat: number | null; lng: number | null;
   depart_at: Date; car: string | null; note: string;
@@ -47,6 +50,12 @@ export async function me(): Promise<Me> {
   if (error?.code !== 'PGRST202') throw new Error(error?.message);
   const { data: admin } = await supabase.rpc('is_admin');
   return { status: 'none', admin: admin === true, can_sponsor: false, sponsor_from: null, ready: false };
+}
+
+/** Compte créé avant la question : une seule réponse possible. */
+export async function setMySex(sex: Sex) {
+  const { error } = await supabase.rpc('set_my_sex', { p_sex: sex });
+  fail(error);
 }
 
 export async function join(code: string, name: string, accept: boolean) {

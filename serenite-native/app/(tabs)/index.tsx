@@ -243,7 +243,7 @@ export default function MapHome() {
 
         {!searching && (
           <View style={styles.layers}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flex: 1 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flex: 1, borderRadius: 22, overflow: 'hidden' }}>
               <LayerChip label={t('Tout')} on={layer === 'tout'} onPress={() => setLayer('tout')} />
               <LayerChip label={t('Lieux sûrs')} dot={colors.success} on={layer === 'surs'} onPress={() => setLayer('surs')} />
               <LayerChip label={t('Signalements')} dot={colors.accent} on={layer === 'signalements'} onPress={() => setLayer('signalements')} />

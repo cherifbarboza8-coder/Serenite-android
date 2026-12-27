@@ -64,6 +64,12 @@ export default function EnsembleTab() {
           <Text style={type.muted}>{t('Plusieurs membres ont signalé ce compte. L’équipe Sérénité examine la situation. Écris à cabholding@pm.me pour t’expliquer.')}</Text>
         </View>
       )}
+      {me?.essai && me.status === 'active' && (
+        <View style={[styles.notice, { flexDirection: 'row', alignItems: 'center' }]}>
+          <Icon name="shield" size={20} color={colors.primary} />
+          <Text style={[type.caption, { flex: 1 }]}>{t('Période d’essai : Ensemble est ouvert à tous les testeurs, femmes et hommes. Il sera réservé aux femmes au lancement.')}</Text>
+        </View>
+      )}
       {me?.status === 'active' && <Home list={list} />}
       {me?.status === 'none' && (me.admin ? <Admin ready={me.ready} /> : <Join onJoined={load} />)}
     </ScrollView>

@@ -3,11 +3,12 @@ import { t } from '../src/i18n';
 import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PRIVACY_URL, TERMS_URL } from '../src/config';
+import { Sex, SEXES } from '../src/ensemble';
 import { birth } from '../src/famille';
 import { supabase } from '../src/supabase';
 import { colors, type } from '../src/theme';
 import SymbolHero, { FeatureRow } from '../src/ui/SymbolHero';
-import { Button, Field, tap } from '../src/ui/kit';
+import { Button, Chip, Field, tap } from '../src/ui/kit';
 
 export default function Welcome() {
   const insets = useSafeAreaInsets();
@@ -18,8 +19,12 @@ export default function Welcome() {
   const [agree, setAgree] = useState(false);
   const [month, setMonth] = useState('');
   const [year, setYear] = useState('');
+  const [sex, setSex] = useState<Sex | null>(null);
   const [loading, setLoading] = useState(false);
   const signup = mode === 'signup';
+  // Demandé aux adultes seulement : Ensemble est fermé aux mineurs, la réponse ne servirait à rien.
+  const born = birth(month, year);
+  const adult = !!born && year.length === 4 && born.age >= 18;
 
   const submit = async () => {
     if (!email.includes('@') || password.length < 8) {
@@ -29,10 +34,11 @@ export default function Welcome() {
     if (signup && !b) return Alert.alert(t('Date de naissance'), t('Indique le mois et l’année, par exemple 04 et 2009.'));
     if (signup && !agree) return Alert.alert(t('Une dernière étape'), t('Accepte les conditions d’utilisation pour continuer.'));
     if (signup && b!.age < 13) return Alert.alert(t('Compte impossible'), t('Sérénité ne peut pas encore ouvrir de compte pour toi. Parles-en à un parent.'));
+    if (signup && b!.age >= 18 && !sex) return Alert.alert(t('Tu es…'), t('Choisis une réponse pour continuer.'));
     setLoading(true);
     try {
       if (signup) {
-        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim(), ...(b!.age < 18 ? { minor_until: b!.until } : {}) }, emailRedirectTo: 'https://sereniteapp.com/compte-confirme' } });
+        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { display_name: name.trim(), ...(b!.age < 18 ? { minor_until: b!.until } : { sex }) }, emailRedirectTo: 'https://sereniteapp.com/compte-confirme' } });
         if (error) throw error;
         if (!data.session) {
           Alert.alert(t('Confirmez votre e-mail'), t('Ouvrez le lien reçu par e-mail, puis connectez-vous.'));
@@ -83,6 +89,15 @@ export default function Welcome() {
                 <View style={{ flex: 3 }}><Field placeholder={t('Année (AAAA)')} value={year} onChangeText={(v) => setYear(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={4} /></View>
               </View>
               <Text style={type.caption}>{t('Elle sert à te montrer les bons écrans.')}</Text>
+            </View>
+          )}
+          {signup && adult && (
+            <View style={{ gap: 8, paddingTop: 4 }}>
+              <Text style={type.heading}>{t('Tu es…')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {SEXES.map((s) => <Chip key={s.id} label={t(s.label)} selected={sex === s.id} onPress={() => setSex(s.id)} />)}
+              </View>
+              <Text style={type.caption}>{t('Sert à réserver l’espace Ensemble aux femmes. Jamais affiché aux autres.')}</Text>
             </View>
           )}
           {signup && (
