@@ -1,13 +1,13 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { t } from '../src/i18n';
-import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PRIVACY_URL, TERMS_URL } from '../src/config';
 import { Sex, SEXES } from '../src/ensemble';
 import { birth } from '../src/famille';
 import { supabase } from '../src/supabase';
 import { colors, type } from '../src/theme';
+import CountrySheet from './pays';
 import SymbolHero, { FeatureRow } from '../src/ui/SymbolHero';
 import { Button, Chip, Field, tap } from '../src/ui/kit';
 
@@ -22,6 +22,7 @@ export default function Welcome() {
   const [year, setYear] = useState('');
   const [sex, setSex] = useState<Sex | null>(null);
   const [loading, setLoading] = useState(false);
+  const [numbers, setNumbers] = useState(false);
   const signup = mode === 'signup';
   // Demandé aux adultes seulement : Ensemble est fermé aux mineurs, la réponse ne servirait à rien.
   const born = birth(month, year);
@@ -122,15 +123,24 @@ export default function Welcome() {
             variant="plain"
             onPress={() => { tap(); setMode(signup ? 'signin' : 'signup'); }}
           />
-          {!signup && <Button title={t('Numéros d’urgence, sans compte')} variant="tonal" icon="phone" onPress={() => { tap(); router.push('/pays'); }} style={{ alignSelf: 'stretch', marginVertical: 8 }} />}
+          {!signup && <Button title={t('Numéros d’urgence, sans compte')} variant="tonal" icon="phone" onPress={() => { tap(); setNumbers(true); }} style={{ alignSelf: 'stretch', marginVertical: 8 }} />}
           {!signup && <Button title={t('Mot de passe oublié ?')} variant="plain" onPress={reset} style={{ minHeight: 36 }} />}
         </View>
       </ScrollView>
+      {/* Les numéros d'urgence restent accessibles sans compte. */}
+      <Modal visible={numbers} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setNumbers(false)}>
+        <View style={[styles.sheetHead, Platform.OS !== 'ios' && { paddingTop: insets.top + 12 }]}>
+          <Text style={type.title}>{t('Numéros d’urgence')}</Text>
+          <Text style={styles.link} accessibilityRole="button" onPress={() => setNumbers(false)}>{t('Fermer')}</Text>
+        </View>
+        <CountrySheet onDone={() => setNumbers(false)} />
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, backgroundColor: colors.bg },
   page: { paddingHorizontal: 20, gap: 22 },
   link: { ...type.caption, color: colors.primary, textDecorationLine: 'underline', paddingVertical: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },

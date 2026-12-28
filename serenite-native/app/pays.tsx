@@ -7,7 +7,8 @@ import { colors, font, type } from '../src/theme';
 import { Field, Group, Row } from '../src/ui/kit';
 
 // Numéros du pays courant, puis choix d'un autre pays (voyage).
-export default function CountrySheet() {
+// onDone : affichée depuis l'accueil, sans compte (hors navigation).
+export default function CountrySheet({ onDone }: { onDone?: () => void }) {
   const country = useCountry();
   const [q, setQ] = useState('');
   const list = useMemo(() => {
@@ -50,7 +51,7 @@ export default function CountrySheet() {
       keyboardShouldPersistTaps="handled"
       renderItem={({ item: c, index }) => (
         <Pressable
-          onPress={() => { setCountry(c.code); router.back(); }}
+          onPress={() => { setCountry(c.code); if (!onDone) router.back(); }}
           style={({ pressed }) => [
             styles.item,
             index === 0 && styles.first,

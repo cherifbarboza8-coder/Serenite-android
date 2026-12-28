@@ -84,6 +84,7 @@ function Navigator() {
       </Stack.Protected>
       <Stack.Protected guard={adult}>
         <Stack.Screen name="famille" options={{ headerShown: true, title: t('Ma famille'), headerBackButtonDisplayMode: 'minimal' }} />
+        <Stack.Screen name="pays" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.6, 0.95], sheetGrabberVisible: true, sheetCornerRadius: 28, headerShown: true, title: t('Numéros d’urgence') }} />
         <Stack.Screen name="sos" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         <Stack.Screen
           name="ensemble/nouveau"
@@ -102,8 +103,6 @@ function Navigator() {
           options={{ presentation: 'formSheet', sheetAllowedDetents: [0.75, 0.95], sheetGrabberVisible: true, sheetCornerRadius: 28, headerShown: true, title: t('Adresses utiles') }}
         />
       </Stack.Protected>
-      {/* Les numéros d'urgence restent accessibles sans compte. */}
-      <Stack.Screen name="pays" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.6, 0.95], sheetGrabberVisible: true, sheetCornerRadius: 28, headerShown: true, title: t('Numéros d’urgence') }} />
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="compte" options={{ presentation: 'modal', headerShown: true, title: t('Mon compte') }} />
         <Stack.Screen name="faux-appel" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
