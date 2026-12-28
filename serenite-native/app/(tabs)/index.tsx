@@ -35,7 +35,7 @@ type Selected = { title: string; subtitle: string; point: LatLng; color: string;
 export default function MapHome() {
   const insets = useSafeAreaInsets();
   // iPhone : la carte passe sous la barre d'onglets, les boutons doivent rester au-dessus.
-  const lift = Platform.OS === 'ios' ? insets.bottom + 49 : 0;
+  const lift = Platform.OS === 'ios' ? Math.max(insets.bottom, 83) : 0; // la marge du bas compte déjà la barre
   const country = useCountry();
   const { name } = useSession();
   const [me, setMe] = useState<LatLng | null>(null);
