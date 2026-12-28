@@ -40,7 +40,7 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl privacy "$UDID" grant location app.serenite.france
-          xcrun simctl location "$UDID" set 48.8674,2.3636
+          xcrun simctl location "$UDID" set 47.9029,1.9093
           mkdir -p captures && cp .github/apple/*.yaml .
           maestro --device "$UDID" test captures.yaml --debug-output /tmp/maestro || E=1
           xcrun simctl io "$UDID" screenshot captures/fin.png || true

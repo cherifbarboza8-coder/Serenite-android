@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shortList, useCountry } from '../../src/emergency';
 import { distanceM, fetchPois, formatDistance, LatLng, Place, Poi, POI_LABELS, PoiKind, reverseAddress, usePlaceSearch } from '../../src/geo';
@@ -34,6 +34,8 @@ type Selected = { title: string; subtitle: string; point: LatLng; color: string;
 
 export default function MapHome() {
   const insets = useSafeAreaInsets();
+  // iPhone : la carte passe sous la barre d'onglets, les boutons doivent rester au-dessus.
+  const lift = Platform.OS === 'ios' ? insets.bottom + 49 : 0;
   const country = useCountry();
   const { name } = useSession();
   const [me, setMe] = useState<LatLng | null>(null);
@@ -204,7 +206,7 @@ export default function MapHome() {
         onPointPress={onPoint}
         onLongPress={(p) => { tap(); Keyboard.dismiss(); inspect(p); }}
         style={StyleSheet.absoluteFill}
-        bottomInset={90}
+        bottomInset={90 + lift}
       />
 
       {/* En-tête flottant : où je suis, qui appeler, où chercher. */}
@@ -270,13 +272,13 @@ export default function MapHome() {
       </View>
 
       {locStatus === 'pending' && !myPos && !selected && (
-        <View style={[styles.locBanner, { backgroundColor: colors.primary }]} accessibilityLiveRegion="polite">
+        <View style={[styles.locBanner, { bottom: 168 + lift, backgroundColor: colors.primary }]} accessibilityLiveRegion="polite">
           <ActivityIndicator color="#fff" size="small" />
           <Text style={styles.locBannerText}>{t('Recherche de votre position…')}</Text>
         </View>
       )}
       {(locStatus === 'denied' || locStatus === 'off' || locStatus === 'error') && !selected && (
-        <View style={[styles.locBanner, { paddingVertical: 4 }]}>
+        <View style={[styles.locBanner, { bottom: 168 + lift, paddingVertical: 4 }]}>
           <Pressable onPress={() => { tap(); locate(); }} style={styles.locBtn} accessibilityRole="button">
             <Icon name="locate" size={18} color="#fff" />
             <Text style={styles.locBannerText}>
@@ -286,18 +288,18 @@ export default function MapHome() {
           <Pressable onPress={() => { tap(); placeByHand(); }} style={styles.byHand} accessibilityRole="button"><Text style={styles.byHandText}>{t('Placer')}</Text></Pressable>
         </View>
       )}
-      <Pressable onPress={() => { tap(); locate(); }} style={[styles.round, styles.locate, selected && { bottom: 264 }]} accessibilityLabel={t('Revenir à ma position')}>
+      <Pressable onPress={() => { tap(); locate(); }} style={[styles.round, styles.locate, { bottom: (selected ? 264 : 110) + lift }]} accessibilityLabel={t('Revenir à ma position')}>
         <Icon name="locate" size={20} color={colors.primary} />
       </Pressable>
 
       {/* Bas d'écran : une action principale (partager), une action d'urgence (SOS). */}
       {selected && (
-        <Pressable onPress={() => { tap(); sos(); }} style={[styles.sos, styles.sosFloat]} accessibilityRole="button" accessibilityLabel={t('SOS, appeler les secours')}>
+        <Pressable onPress={() => { tap(); sos(); }} style={[styles.sos, styles.sosFloat, { bottom: 252 + lift }]} accessibilityRole="button" accessibilityLabel={t('SOS, appeler les secours')}>
           <Text style={styles.sosText}>{t('SOS')}</Text>
         </Pressable>
       )}
       {selected ? (
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { bottom: 14 + lift }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={[styles.sheetIcon, { backgroundColor: selected.color }]}><Icon name={selected.icon} size={20} color="#fff" /></View>
             <View style={{ flex: 1 }}>
@@ -317,7 +319,7 @@ export default function MapHome() {
           )}
         </View>
       ) : (
-        <View style={styles.bottom}>
+        <View style={[styles.bottom, { bottom: 14 + lift }]}>
           <Pressable onPress={() => { tap(); router.navigate('/trajet'); }} style={styles.share} accessibilityRole="button">
             <View style={styles.shareIcon}><Icon name={trip ? 'navigate' : 'walk'} size={20} color="#fff" /></View>
             <View style={{ flexShrink: 1 }}>

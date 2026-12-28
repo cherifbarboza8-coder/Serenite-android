@@ -52,6 +52,8 @@
           "locationWhenInUsePermission": "Sérénité utilise votre position pour afficher les lieux utiles autour de vous et partager votre trajet avec le proche que vous choisissez.",
           "locationAlwaysAndWhenInUsePermission": "Pendant un trajet partagé, Sérénité continue d'envoyer votre position à votre proche même écran verrouillé. Le suivi s'arrête à l'arrivée ou dès que vous arrêtez le partage.",
           "locationAlwaysPermission": "Pendant un trajet partagé, Sérénité continue d'envoyer votre position à votre proche même écran verrouillé.",
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false,
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": true
