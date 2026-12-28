@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { t } from '../src/i18n';
 import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -121,6 +122,7 @@ export default function Welcome() {
             variant="plain"
             onPress={() => { tap(); setMode(signup ? 'signin' : 'signup'); }}
           />
+          {!signup && <Button title={t('Numéros d’urgence, sans compte')} variant="tonal" icon="phone" onPress={() => { tap(); router.push('/pays'); }} style={{ alignSelf: 'stretch', marginVertical: 8 }} />}
           {!signup && <Button title={t('Mot de passe oublié ?')} variant="plain" onPress={reset} style={{ minHeight: 36 }} />}
         </View>
       </ScrollView>

@@ -195,6 +195,7 @@ export const EN: Record<string, string> = {
   'Indique d’abord ton sexe dans Mon compte.': 'First answer the “You are…” question in My account.',
   'J’ai déjà un compte': 'I already have an account',
   'Créer un compte': 'Create an account',
+  'Numéros d’urgence, sans compte': 'Emergency numbers, no account needed',
   'Mot de passe oublié ?': 'Forgot password?',
   'Enregistrement impossible': 'Couldn’t save',
   'Se déconnecter ?': 'Sign out?',
