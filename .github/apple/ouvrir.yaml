@@ -1,0 +1,4 @@
+# iOS demande parfois « Ouvrir dans Sérénité ? » : on accepte.
+appId: app.serenite.france
+---
+- runFlow: {when: {visible: "Ouvrir|Open"}, commands: [{tapOn: "Ouvrir|Open"}]}

@@ -1,0 +1,99 @@
+name: Apple (App Store)
+# Branche apple/** : captures sur iPhone simulé et fabrication de l'appli pour un vrai iPhone.
+# L'envoi à TestFlight n'a lieu que sur la branche apple/testflight, une fois les 3 secrets Apple enregistrés.
+on:
+  push:
+    branches: ['apple/**']
+    paths: ['serenite-native/**', '.github/workflows/apple.yml', '.github/apple/**']
+permissions: {contents: read}
+jobs:
+  captures:
+    if: github.ref != 'refs/heads/apple/testflight'
+    runs-on: macos-26
+    timeout-minutes: 75
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm, cache-dependency-path: serenite-native/package-lock.json}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 17}
+      - name: Compiler pour le simulateur (session de test)
+        working-directory: serenite-native
+        env: {EXPO_PUBLIC_E2E: '1'}
+        run: |
+          npm ci && npx tsc --noEmit && npx expo prebuild --platform ios
+          cd ios && WS=$(ls -d *.xcworkspace | head -1)
+          xcodebuild -workspace "$WS" -scheme "${WS%.xcworkspace}" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build | tail -30
+          test "${PIPESTATUS[0]}" = 0
+      - name: Prendre les captures
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          export PATH="$PATH:$HOME/.maestro/bin" MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
+          APP=$(ls -d serenite-native/ios/build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[(k,x['name'],x['udid']) for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro Max' in x['name']]; l.sort(); print(l[-1][2]); print(l[-1][:2],file=sys.stderr)")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array fr-FR
+          xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string fr_FR
+          xcrun simctl shutdown "$UDID" && xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl privacy "$UDID" grant location app.serenite.france
+          xcrun simctl location "$UDID" set 48.8674,2.3636
+          mkdir -p captures && cp .github/apple/*.yaml .
+          maestro --device "$UDID" test captures.yaml --debug-output /tmp/maestro || E=1
+          xcrun simctl io "$UDID" screenshot captures/fin.png || true
+          find /tmp/maestro -name '*.png' -exec cp {} captures/ \; || true
+          ls -la captures; exit ${E:-0}
+      - name: Garder les captures (branche apple-captures)
+        if: always()
+        run: |
+          mkdir -p /tmp/c && cp captures/* /tmp/c/ && cd /tmp/c && git init -q -b apple-captures
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -qm "Captures iPhone ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" apple-captures
+
+  appareil:
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v5
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm, cache-dependency-path: serenite-native/package-lock.json}
+      - name: Fabriquer l'appli pour un vrai iPhone
+        working-directory: serenite-native
+        run: |
+          npm ci && npx expo prebuild --platform ios
+          cd ios && WS=$(ls -d *.xcworkspace | head -1)
+          # Signature provisoire : elle garde les droits de l'appli (notifications) ; la vraie signature vient à l'envoi.
+          xcodebuild -workspace "$WS" -scheme "${WS%.xcworkspace}" -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Serenite.xcarchive" archive \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES PROVISIONING_PROFILE_SPECIFIER= DEVELOPMENT_TEAM="$APPLE_TEAM_ID" | tail -40
+          test "${PIPESTATUS[0]}" = 0
+      - name: Contrôler l'appli fabriquée
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP"/Serenite.xcarchive/Products/Applications/*.app)
+          for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion DTSDKName UIBackgroundModes NSLocationWhenInUseUsageDescription ITSAppUsesNonExemptEncryption; do echo "$k = $(plutil -extract $k xml1 -o - "$APP/Info.plist" 2>/dev/null | grep -v -E '<\?xml|DOCTYPE|plist' | tr -d '\n')"; done
+          grep -o 'NS[A-Za-z]*UsageDescription' <(plutil -convert xml1 -o - "$APP/Info.plist") | sort -u
+          ls "$APP"/PrivacyInfo.xcprivacy && plutil -p "$APP/PrivacyInfo.xcprivacy"
+          du -sh "$APP"
+          codesign -d --entitlements :- "$APP" 2>/dev/null | tee /tmp/droits.txt; echo
+          grep -q aps-environment /tmp/droits.txt
+      - name: Envoyer à TestFlight
+        if: github.ref == 'refs/heads/apple/testflight' && env.ASC_KEY_ID != ''
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077; K="$RUNNER_TEMP/AuthKey.p8"; printf '%s' "$ASC_KEY_P8" > "$K"; trap 'rm -f "$K"' EXIT
+          cat > "$RUNNER_TEMP/export.plist" <<P
+          <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>$APPLE_TEAM_ID</string><key>uploadSymbols</key><true/><key>manageAppVersionAndBuildNumber</key><false/></dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Serenite.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"

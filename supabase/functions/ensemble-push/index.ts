@@ -1,17 +1,18 @@
-// Envoi des alertes Ensemble (site : Web Push ; Android : Firebase Cloud Messaging).
+// Envoi des alertes (site : Web Push ; Android : Firebase Cloud Messaging ; iPhone : APNs d'Apple).
 // Appelée par la base avec l'identifiant d'un envoi. Cet identifiant est aléatoire, sert une seule fois et disparaît :
 // un appel extérieur ne peut donc rien envoyer.
-// Aucune clé n'est à copier : les clés privées sont créées ici et restent dans la base. Google vérifie la signature
+// Seule la clé d'Apple est à fournir, dans les secrets de la fonction : APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID.
+// Pour le reste, aucune clé n'est à copier : les clés privées sont créées ici et restent dans la base. Google vérifie la signature
 // grâce aux clés publiques publiées sur …/ensemble-push/.well-known/openid-configuration.
 import webpush from 'npm:web-push@3.6.7';
-import { exportJWK, generateKeyPair, importJWK, SignJWT } from 'npm:jose@5.9.6';
+import { exportJWK, generateKeyPair, importJWK, importPKCS8, SignJWT } from 'npm:jose@5.9.6';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ISSUER = `${URL_}/functions/v1/ensemble-push`;
 const CONTACT = 'mailto:cabholding@pm.me';
 
-type Device = { id: string; kind: 'fcm' | 'web'; token: string; p256dh: string | null; auth: string | null; lang: string };
+type Device = { id: string; kind: 'fcm' | 'web' | 'apns'; token: string; p256dh: string | null; auth: string | null; lang: string };
 type Job = { kind: string; params: Record<string, string>; devices: Device[] };
 
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
@@ -117,6 +118,43 @@ async function sendFcm(cfg: Fcm, d: Device, m: { title: string; body: string; ur
   throw new Error(`fcm ${r.status} ${text.slice(0, 300)}`);
 }
 
+/* ---------- Apple : jeton signé avec la clé du compte développeur, à garder entre 20 et 60 minutes ---------- */
+const APNS_TOPIC = 'app.serenite.france';
+const apns = { p8: Deno.env.get('APNS_KEY_P8'), kid: Deno.env.get('APNS_KEY_ID'), team: Deno.env.get('APNS_TEAM_ID') };
+const apnsReady = Boolean(apns.p8 && apns.kid && apns.team);
+let apple: { token: string; until: number } | null = null;
+async function appleToken(): Promise<string> {
+  if (apple && apple.until > Date.now()) return apple.token;
+  // Une clé collée sur une seule ligne perd ses retours : on accepte aussi « \n ».
+  const key = await importPKCS8(apns.p8!.replace(/\\n/g, '\n').trim(), 'ES256');
+  const token = await new SignJWT({}).setProtectedHeader({ alg: 'ES256', kid: apns.kid! }).setIssuer(apns.team!).setIssuedAt().sign(key);
+  apple = { token, until: Date.now() + 45 * 60000 };
+  return token;
+}
+function apnsBody(m: { title: string; body: string; url: string; tag: string; channel: string }) {
+  return JSON.stringify({
+    aps: { alert: m.body ? { title: m.title, body: m.body } : { title: m.title }, sound: 'default', 'thread-id': m.tag, 'interruption-level': 'active' },
+    body: { url: m.url }, // lu par l'appli quand on touche l'alerte
+  });
+}
+async function sendApns(d: Device, m: { title: string; body: string; url: string; tag: string; channel: string }): Promise<'ok' | 'gone'> {
+  const r = await fetch(`https://api.push.apple.com/3/device/${d.token}`, {
+    method: 'POST',
+    headers: {
+      authorization: `bearer ${await appleToken()}`, 'apns-topic': APNS_TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10',
+      'apns-expiration': String(Math.floor(Date.now() / 1000) + 3600), 'apns-collapse-id': m.tag.slice(0, 64),
+    },
+    body: apnsBody(m),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (r.ok) { await r.body?.cancel(); return 'ok'; }
+  const reason = String((await r.json().catch(() => ({}))).reason ?? '');
+  // Seule une désinscription certaine efface l'appareil ; une clé mal réglée ne doit pas vider la liste.
+  if (r.status === 410 || reason === 'BadDeviceToken') return 'gone';
+  if (reason === 'ExpiredProviderToken' || reason === 'InvalidProviderToken') apple = null;
+  throw new Error(`apns ${r.status} ${reason}`);
+}
+
 async function sendWeb(d: Device, m: { title: string; body: string; url: string; tag: string }): Promise<'ok' | 'gone'> {
   const v = await vapid();
   try {
@@ -160,10 +198,10 @@ Deno.serve(async (req) => {
     const queue = [...job.devices];
     await Promise.all(Array.from({ length: 10 }, async () => {
       for (let d = queue.pop(); d; d = queue.pop()) {
-        if (d.kind === 'fcm' && !cfg) continue;
+        if ((d.kind === 'fcm' && !cfg) || (d.kind === 'apns' && !apnsReady)) continue;
         const m = { ...words(job.kind, job.params, d.lang), url, tag, channel };
         try {
-          const r = d.kind === 'fcm' ? await sendFcm(cfg!, d, m) : await sendWeb(d, m);
+          const r = d.kind === 'fcm' ? await sendFcm(cfg!, d, m) : d.kind === 'apns' ? await sendApns(d, m) : await sendWeb(d, m);
           if (r === 'ok') sent++;
           else gone.push(d.id);
         } catch (e) { errors.push((e as Error).message); }

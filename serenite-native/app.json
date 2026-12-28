@@ -70,6 +70,7 @@
       [
         "expo-notifications",
         {
+          "mode": "production",
           "color": "#1E5B54"
         }
       ],

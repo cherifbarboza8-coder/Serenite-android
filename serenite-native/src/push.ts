@@ -1,4 +1,4 @@
-// Alertes Ensemble sur Android (Firebase). Le site utilise push.web.ts. L'iPhone natif attend un compte développeur Apple.
+// Alertes sur le téléphone : Firebase sur Android, service de notifications d'Apple (APNs) sur iPhone. Le site utilise push.web.ts.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
@@ -8,15 +8,18 @@ import { supabase } from './supabase';
 
 const KEY = 'serenite.alertes';
 const E2E = process.env.EXPO_PUBLIC_E2E === '1';
+const KIND = Platform.OS === 'ios' ? 'apns' : 'fcm';
+const supported = Platform.OS === 'android' || Platform.OS === 'ios';
 
 export async function status(): Promise<PushStatus> {
-  if (Platform.OS !== 'android') return 'unsupported';
+  if (!supported) return 'unsupported';
   const perm = await Notifications.getPermissionsAsync();
   if (perm.granted && (await AsyncStorage.getItem(KEY))) return 'on';
   return !perm.granted && !perm.canAskAgain ? 'denied' : 'off';
 }
 
 async function channels() {
+  if (Platform.OS !== 'android') return;
   // Écran verrouillé : le texte n'est montré que si le téléphone l'autorise.
   const base = { lightColor: '#1E5B54', lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE };
   await Notifications.setNotificationChannelAsync('ensemble', { ...base, name: t('Alertes Ensemble'), importance: Notifications.AndroidImportance.HIGH });
@@ -27,14 +30,14 @@ async function register() {
   await channels();
   const token = String((await Notifications.getDevicePushTokenAsync()).data);
   if (!E2E) {
-    const { error } = await supabase.rpc('register_device', { p_kind: 'fcm', p_token: token, p_p256dh: null, p_auth: null, p_lang: getLang() });
+    const { error } = await supabase.rpc('register_device', { p_kind: KIND, p_token: token, p_p256dh: null, p_auth: null, p_lang: getLang() });
     if (error) throw new Error(t(error.message));
   }
   await AsyncStorage.setItem(KEY, token);
 }
 
 export async function enable(): Promise<PushStatus> {
-  if (Platform.OS !== 'android') return 'unsupported';
+  if (!supported) return 'unsupported';
   // Les canaux doivent exister avant la demande d'autorisation (Android 13 et plus).
   await channels();
   const perm = await Notifications.requestPermissionsAsync();
@@ -48,7 +51,7 @@ export async function refresh() {
   if ((await status()) === 'on') await register();
 }
 
-/** Coupe les alertes sur cet appareil. Le jeton est aussi supprimé chez Google : même hors connexion, plus rien n'arrive. */
+/** Coupe les alertes sur cet appareil. Le téléphone est aussi désinscrit chez Google ou Apple : même hors connexion, plus rien n'arrive. */
 export async function forgetDevice() {
   const token = await AsyncStorage.getItem(KEY).catch(() => null);
   if (!token) return;
