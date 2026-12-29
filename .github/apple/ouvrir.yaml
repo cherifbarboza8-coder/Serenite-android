@@ -1,4 +1,5 @@
-# iOS demande parfois « Ouvrir dans Sérénité ? » : on accepte.
+# iOS demande parfois « Ouvrir dans Sérénité ? », avec un peu de retard : on attend, puis on accepte.
 appId: app.serenite.france
 ---
+- extendedWaitUntil: {visible: "Ouvrir|Open", timeout: 5000, optional: true}
 - runFlow: {when: {visible: "Ouvrir|Open"}, commands: [{tapOn: "Ouvrir|Open"}]}
