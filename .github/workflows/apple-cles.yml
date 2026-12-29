@@ -30,5 +30,12 @@ jobs:
           const r = await fetch('https://api.appstoreconnect.apple.com/v1/apps?fields[apps]=bundleId', { headers: { authorization: 'Bearer ' + jwt } });
           const j = await r.json().catch(() => ({}));
           console.log('Réponse Apple :', r.status, r.ok ? 'appli trouvée : ' + (j.data ?? []).some((a) => a.attributes.bundleId === 'app.serenite.france') : j.errors?.[0]?.code);
+          const get = async (u) => { const x = await fetch('https://api.appstoreconnect.apple.com/v1/' + u, { headers: { authorization: 'Bearer ' + jwt } }); return x.json(); };
+          const app = (j.data ?? []).find((a) => a.attributes.bundleId === 'app.serenite.france')?.id;
+          const bl = await get(`builds?filter[app]=${app}&include=buildBetaDetail,preReleaseVersion&limit=5`);
+          for (const x of bl.data ?? []) console.log('Version envoyée :', x.attributes.version, x.attributes.processingState, 'chiffrement déclaré :', x.attributes.usesNonExemptEncryption, 'expire :', x.attributes.expirationDate);
+          for (const x of bl.included ?? []) if (x.type === 'buildBetaDetails') console.log('Test :', x.attributes.internalBuildState, x.attributes.externalBuildState);
+          if (bl.errors) console.log('Erreur :', bl.errors[0].code);
+          const g = await get(`betaGroups?filter[app]=${app}`); console.log('Groupes de test :', (g.data ?? []).length);
           J
           node v.mjs
