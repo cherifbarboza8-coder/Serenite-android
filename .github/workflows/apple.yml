@@ -4,7 +4,7 @@ name: Apple (App Store)
 on:
   push:
     branches: ['apple/**']
-    paths: ['serenite-native/**', '.github/workflows/apple.yml', '.github/apple/**']
+    paths: ['serenite-native/**', '.github/workflows/apple.yml', '.github/apple/*.yaml']
 permissions: {contents: read}
 jobs:
   captures:
