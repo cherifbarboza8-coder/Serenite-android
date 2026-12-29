@@ -1,0 +1,18 @@
+name: Examen TestFlight
+on:
+  push:
+    branches: ['apple/testflight']
+    paths: ['.github/workflows/apple-examen.yml', '.github/apple/examen.mjs']
+permissions: {contents: read}
+jobs:
+  examen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with: {persist-credentials: false}
+      - run: node .github/apple/examen.mjs
+        env:
+          ID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
