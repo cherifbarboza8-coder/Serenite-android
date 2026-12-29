@@ -46,8 +46,11 @@ else await api('POST', 'betaAppLocalizations', { type: 'betaAppLocalizations', a
 console.log('Description et adresses : OK');
 
 const rev = (await api('GET', `apps/${APP}/betaAppReviewDetail`)).data;
-await api('PATCH', `betaAppReviewDetails/${rev.id}`, { type: 'betaAppReviewDetails', id: rev.id, attributes: { notes } });
-console.log('Explications pour Apple : OK');
+// Apple exige le contact d'abord : il est saisi à la main, car ce dépôt est public.
+if (rev.attributes.contactPhone) {
+  await api('PATCH', `betaAppReviewDetails/${rev.id}`, { type: 'betaAppReviewDetails', id: rev.id, attributes: { notes } });
+  console.log('Explications pour Apple : OK');
+} else console.log('Explications pour Apple : en attente du contact, OK');
 
 const build = (await api('GET', `builds?filter[app]=${APP}&filter[version]=27&limit=1`)).data[0];
 const bl = (await api('GET', `builds/${build.id}/betaBuildLocalizations`)).data, bfr = bl.find((l) => l.attributes.locale.startsWith('fr'));
