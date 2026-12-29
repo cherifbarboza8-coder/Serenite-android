@@ -1,0 +1,34 @@
+name: Vérifier les clés Apple
+# Dit seulement si chaque code est présent, bien formé et accepté par Apple. N'affiche jamais les codes.
+on:
+  push:
+    branches: ['apple/**']
+    paths: ['.github/workflows/apple-cles.yml']
+permissions: {}
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          ID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          cat > v.mjs <<'J'
+          import { createPrivateKey, sign } from 'node:crypto';
+          const { ID = '', ISS = '', P8 = '' } = process.env;
+          const etat = (v, ok) => (!v ? 'ABSENT' : ok ? 'présent, bonne forme' : 'présent, mauvaise forme');
+          let key = null; try { key = createPrivateKey(P8); } catch {}
+          console.log('ASC_KEY_ID :', etat(ID, /^[A-Z0-9]{10}$/.test(ID)));
+          console.log('ASC_ISSUER_ID :', etat(ISS, /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ISS)));
+          console.log('ASC_KEY_P8 :', etat(P8, key));
+          if (!key || !ID || !ISS) process.exit(0);
+          const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), t = Math.floor(Date.now() / 1000);
+          const h = b({ alg: 'ES256', kid: ID.trim(), typ: 'JWT' }) + '.' + b({ iss: ISS.trim(), iat: t, exp: t + 300, aud: 'appstoreconnect-v1' });
+          const jwt = h + '.' + sign('sha256', Buffer.from(h), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+          const r = await fetch('https://api.appstoreconnect.apple.com/v1/apps?fields[apps]=bundleId', { headers: { authorization: 'Bearer ' + jwt } });
+          const j = await r.json().catch(() => ({}));
+          console.log('Réponse Apple :', r.status, r.ok ? 'appli trouvée : ' + (j.data ?? []).some((a) => a.attributes.bundleId === 'app.serenite.france') : j.errors?.[0]?.code);
+          J
+          node v.mjs
