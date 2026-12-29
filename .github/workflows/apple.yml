@@ -1,6 +1,6 @@
 name: Apple (App Store)
 # Branche apple/** : captures sur iPhone simulé et fabrication de l'appli pour un vrai iPhone.
-# L'envoi à TestFlight n'a lieu que sur la branche apple/testflight, une fois les 3 secrets Apple enregistrés.
+# L'envoi à TestFlight n'a lieu que sur la branche apple/testflight (premier envoi : 6.2.1, 29/12/2026).
 on:
   push:
     branches: ['apple/**']
