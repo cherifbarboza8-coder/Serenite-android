@@ -1,0 +1,17 @@
+# Vérifie que l'écran de connexion de l'iPhone joint bien le serveur (compte inventé : le refus attendu prouve la liaison).
+appId: app.serenite.france
+---
+- launchApp: {clearState: true}
+- extendedWaitUntil: {visible: ".*Bienvenue dans Sérénité.*", timeout: 60000}
+- takeScreenshot: captures/connexion-1
+- scrollUntilVisible: {element: {text: "Mot de passe"}, direction: DOWN, timeout: 15000}
+- tapOn: "E-mail"
+- inputText: "essai-connexion@example.com"
+- tapOn: "Mot de passe"
+- inputText: "essai-inconnu-123"
+- takeScreenshot: captures/connexion-2-clavier
+- scrollUntilVisible: {element: {text: "Se connecter"}, direction: DOWN, timeout: 15000}
+- tapOn: "Se connecter"
+- extendedWaitUntil: {visible: ".*(E-mail ou mot de passe incorrect|Connexion impossible).*", timeout: 30000}
+- takeScreenshot: captures/connexion-3-reponse
+- assertVisible: ".*E-mail ou mot de passe incorrect.*"

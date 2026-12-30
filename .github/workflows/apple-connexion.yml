@@ -1,0 +1,51 @@
+name: Connexion sur iPhone
+on:
+  push:
+    branches: ['apple/testflight']
+    paths: ['.github/workflows/apple-connexion.yml', '.github/connexion/**']
+permissions: {contents: read}
+jobs:
+  connexion:
+    runs-on: macos-26
+    timeout-minutes: 75
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: 22, cache: npm, cache-dependency-path: serenite-native/package-lock.json}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 17}
+      - name: Compiler pour le simulateur
+        working-directory: serenite-native
+        run: |
+          npm ci && npx tsc --noEmit && npx expo prebuild --platform ios
+          cd ios && WS=$(ls -d *.xcworkspace | head -1)
+          xcodebuild -workspace "$WS" -scheme "${WS%.xcworkspace}" -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build | tail -30
+          test "${PIPESTATUS[0]}" = 0
+      - name: Prendre les captures
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          export PATH="$PATH:$HOME/.maestro/bin" MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
+          APP=$(ls -d serenite-native/ios/build/Build/Products/Release-iphonesimulator/*.app | head -1)
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[(k,x['name'],x['udid']) for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro Max' in x['name']]; l.sort(); print(l[-1][2]); print(l[-1][:2],file=sys.stderr)")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl spawn "$UDID" defaults write -g AppleLanguages -array fr-FR
+          xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string fr_FR
+          xcrun simctl shutdown "$UDID" && xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl privacy "$UDID" grant location app.serenite.france
+          xcrun simctl location "$UDID" set 47.9029,1.9093
+          mkdir -p captures && cp .github/connexion/*.yaml .
+          maestro --device "$UDID" test connexion.yaml --debug-output /tmp/maestro || E=1
+          xcrun simctl io "$UDID" screenshot captures/fin.png || true
+          find /tmp/maestro -name '*.png' -exec cp {} captures/ \; || true
+          ls -la captures; exit ${E:-0}
+      - name: Garder les captures (branche apple-connexion)
+        if: always()
+        run: |
+          mkdir -p /tmp/c && cp captures/* /tmp/c/ && cd /tmp/c && git init -q -b apple-connexion
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -qm "Captures iPhone ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" apple-connexion
