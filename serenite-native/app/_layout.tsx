@@ -72,8 +72,10 @@ function Navigator() {
       screenOptions={({ navigation, route }) => ({
         // iPhone : une fenêtre n'a pas de flèche de retour, on lui donne une croix.
         ...(IOS && (() => {
+          // La fenêtre elle-même, ou une page ouverte par-dessus une fenêtre.
           const { routes } = navigation.getState();
-          return routes.slice(0, routes.findIndex((x: { key: string }) => x.key === route.key) + 1).some((x: { name: string }) => MODALS.includes(x.name));
+          const i = routes.findIndex((x: { key: string }) => x.key === route.key);
+          return MODALS.includes(route.name) || (i < 0 ? routes : routes.slice(0, i)).some((x: { name: string }) => MODALS.includes(x.name));
         })() && {
           headerLeft: () => (
             <Pressable onPress={() => navigation.goBack()} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Fermer')} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>

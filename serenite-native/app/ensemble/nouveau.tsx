@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CARS, create, Mode, MODES, onRails } from '../../src/ensemble';
 import { remind } from '../../src/ensembleRappels';
 import { fetchNearbyLines, LatLng, usePlaceSearch } from '../../src/geo';
@@ -89,8 +89,8 @@ export default function NewDeparture() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Text style={type.title}>{t('Proposer un départ')}</Text>
 
         <View style={styles.block}>
@@ -133,7 +133,7 @@ export default function NewDeparture() {
         <Button title={t('Publier le départ')} onPress={publish} loading={busy} disabled={!!missing} />
         <Text style={[type.caption, { textAlign: 'center' }]}>{missing ?? (apercu ? t('Aperçu : rien ne sera publié pour de vrai.') : t('Visible uniquement par les membres d’Ensemble.'))}</Text>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

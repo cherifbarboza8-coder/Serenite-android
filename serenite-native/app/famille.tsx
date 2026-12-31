@@ -2,7 +2,7 @@
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { FOLLOW_BASE_URL, PRIVACY_URL } from '../src/config';
 import { approve, Child, clock, invite, refreshFamily, REPLIES, say, spaced, unlink, useFamily, WORDS } from '../src/famille';
 import { t } from '../src/i18n';
@@ -28,8 +28,8 @@ export default function FamilyScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         {kids.length > 0 && push === 'unsupported' && Platform.OS === 'ios' && (
           <Group><Row icon="bell" title={t('Les alertes ne sont pas encore disponibles sur iPhone.')} subtitle={t('Sans elles, tu ne verras ses messages qu’en ouvrant l’appli.')} /></Group>
         )}
@@ -47,7 +47,7 @@ export default function FamilyScreen() {
           </>
         )}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
