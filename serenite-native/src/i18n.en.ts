@@ -70,7 +70,7 @@ export const EN: Record<string, string> = {
   'Y aller à pied': 'Walk there',
   'Trajet en cours': 'Trip in progress',
   'Partager mon trajet': 'Share my trip',
-  'Suivi privé par vos proches': 'Privately followed by your contacts',
+  'Suivi privé par vos proches': 'Private live tracking',
   'Partage par lien actif': 'Link sharing is on',
   'Pour {nom}. Vérifie que le lien a bien été reçu.': 'For {nom}. Check that the link was received.',
   'Vérifie que ton proche a bien reçu le lien.': 'Check that your contact received the link.',

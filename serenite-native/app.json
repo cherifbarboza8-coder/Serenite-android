@@ -8,6 +8,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F2F5F3",
+    "locales": { "fr": "./locales/fr.json", "en": "./locales/en.json" },
     "ios": {
       "bundleIdentifier": "app.serenite.france",
       "buildNumber": "28",

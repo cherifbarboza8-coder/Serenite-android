@@ -6,7 +6,7 @@ import { distanceM, fetchPois, formatDistance, LatLng, Poi, POI_LABELS, PoiKind 
 import { t } from '../src/i18n';
 import { colors, font, type } from '../src/theme';
 import Icon, { IconName } from '../src/ui/Icon';
-import { Segmented, tap } from '../src/ui/kit';
+import { Button, Segmented, tap } from '../src/ui/kit';
 
 const STYLE: Record<PoiKind, { icon: IconName; color: string }> = {
   police: { icon: 'police', color: '#2F5DA8' },
@@ -27,7 +27,8 @@ export default function SafePlaces() {
   const [error, setError] = useState<'perm' | 'net' | null>(null);
   const [filter, setFilter] = useState<Filter>('ouverts');
 
-  useEffect(() => {
+  const load = () => {
+    setError(null);
     (async () => {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (perm.status !== 'granted') return setError('perm');
@@ -39,7 +40,8 @@ export default function SafePlaces() {
       if (list.length < 5) list = await fetchPois(p, 3000);
       setPois(list);
     })().catch(() => setError('net'));
-  }, []);
+  };
+  useEffect(load, []);
 
   const list = useMemo(() => {
     if (!pois || !me) return [];
@@ -79,7 +81,10 @@ export default function SafePlaces() {
       }
       ListEmptyComponent={
         error ? (
-          <Text style={styles.empty}>{error === 'perm' ? t('Active la localisation pour voir les lieux sûrs autour de toi.') : t('Impossible de charger les lieux. Vérifie ta connexion.')}</Text>
+          <View style={{ gap: 4 }}>
+            <Text style={styles.empty}>{error === 'perm' ? t('Active la localisation pour voir les lieux sûrs autour de toi.') : t('Impossible de charger les lieux. Vérifie ta connexion.')}</Text>
+            <Button title={error === 'perm' ? t('Réglages') : t('Réessayer')} variant="tonal" onPress={() => (error === 'perm' ? void Linking.openSettings() : load())} />
+          </View>
         ) : pois === null ? (
           <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
         ) : (

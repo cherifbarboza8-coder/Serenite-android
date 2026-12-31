@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { t } from '../src/i18n';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
@@ -46,6 +47,7 @@ export default function FakeCall() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 70, paddingBottom: insets.bottom + 60 }]}>
+      <StatusBar style="light" />
       <View style={{ alignItems: 'center', gap: 12 }}>
         <View style={styles.avatar}><Text style={styles.initial}>{CALLER.charAt(0)}</Text></View>
         <Text style={styles.caller}>{CALLER}</Text>

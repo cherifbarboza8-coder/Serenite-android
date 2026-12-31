@@ -10,7 +10,7 @@ import { allCountries } from '../src/emergency';
 import { distanceM, Embassy, fetchEmbassies, fetchPois, formatDistance, LatLng, mapsLink, Poi } from '../src/geo';
 import { t } from '../src/i18n';
 import { colors, type } from '../src/theme';
-import { Group, Row, tap } from '../src/ui/kit';
+import { Button, Group, Row, tap } from '../src/ui/kit';
 
 const HOME = (getLocales()[0]?.regionCode ?? 'FR').toUpperCase();
 
@@ -21,7 +21,8 @@ export default function UsefulAddresses() {
   const [error, setError] = useState<'perm' | 'net' | null>(null);
   const homeName = useMemo(() => allCountries().find((c) => c.code === HOME)?.name ?? HOME, []);
 
-  useEffect(() => {
+  const load = () => {
+    setError(null);
     (async () => {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (perm.status !== 'granted') return setError('perm');
@@ -36,7 +37,8 @@ export default function UsefulAddresses() {
       setEmb(e);
       setHealth(h);
     })().catch(() => setError('net'));
-  }, []);
+  };
+  useEffect(load, []);
 
   const open = (p: { lat: number; lng: number }) => { tap(); Linking.openURL(mapsLink(p)); };
   const sorted = <T extends LatLng>(list: T[]) => (me ? [...list].sort((a, b) => distanceM(me, a) - distanceM(me, b)) : list);
@@ -51,6 +53,7 @@ export default function UsefulAddresses() {
         <Text style={[type.body, { textAlign: 'center' }]}>
           {error === 'perm' ? t('Autorise la localisation pour trouver les adresses autour de toi.') : t('Pas de connexion. Réessaie dans un instant.')}
         </Text>
+        <Button title={error === 'perm' ? t('Réglages') : t('Réessayer')} variant="tonal" onPress={() => (error === 'perm' ? void Linking.openSettings() : load())} />
       </View>
     );
   }

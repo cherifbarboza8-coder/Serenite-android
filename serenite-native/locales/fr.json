@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "Sérénité utilise votre position pour afficher les lieux utiles autour de vous et partager votre trajet avec le proche que vous choisissez.",
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "Pendant un trajet partagé, Sérénité continue d'envoyer votre position à votre proche même écran verrouillé. Le suivi s'arrête à l'arrivée ou dès que vous arrêtez le partage.",
+    "NSLocationAlwaysUsageDescription": "Pendant un trajet partagé, Sérénité continue d'envoyer votre position à votre proche même écran verrouillé."
+  }
+}

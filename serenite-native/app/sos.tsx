@@ -1,5 +1,6 @@
 import { t } from '../src/i18n';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { call } from '../src/appeler';
@@ -17,6 +18,7 @@ export default function SOS() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 20 }]}>
+      <StatusBar style="light" />
       <View style={styles.top}>
         <Text style={styles.title}>{t('SOS')}</Text>
         <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Fermer')} style={styles.close}>

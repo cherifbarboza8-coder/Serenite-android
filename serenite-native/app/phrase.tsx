@@ -1,5 +1,6 @@
 // Écran à montrer : « Aidez-moi, appelez la police » dans la langue du pays, en très grand.
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,6 +21,7 @@ export default function ShowPhrase() {
 
   return (
     <View style={[styles.page, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 16 }]}>
+      <StatusBar style="light" />
       <View style={styles.top}>
         <Text style={styles.hint}>{t('Montrez cet écran')}</Text>
         <Pressable onPress={() => router.back()} hitSlop={14} style={styles.close} accessibilityLabel={t('Fermer')}>

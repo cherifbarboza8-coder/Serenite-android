@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSLocationWhenInUseUsageDescription": "Sérénité uses your location to show useful places around you and to share your trip with the contact you choose.",
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "During a shared trip, Sérénité keeps sending your location to your contact even when the screen is locked. Tracking stops on arrival or as soon as you stop sharing.",
+    "NSLocationAlwaysUsageDescription": "During a shared trip, Sérénité keeps sending your location to your contact even when the screen is locked."
+  }
+}
