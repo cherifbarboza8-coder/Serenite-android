@@ -63,7 +63,7 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-export function Field(props: TextInputProps & { icon?: IconName }) {
+export function Field(props: TextInputProps & { icon?: IconName; ref?: Ref<ComponentRef<typeof TextInput>> }) {
   const { icon, style, onFocus, onBlur, ...rest } = props;
   const [on, setOn] = useState(false);
   return (

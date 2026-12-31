@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { ComponentRef, useEffect, useRef, useState } from 'react';
 import { t } from '../src/i18n';
-import { Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PRIVACY_URL, TERMS_URL } from '../src/config';
 import { Sex, SEXES } from '../src/ensemble';
@@ -24,6 +24,18 @@ export default function Welcome() {
   const [loading, setLoading] = useState(false);
   const [numbers, setNumbers] = useState(false);
   const signup = mode === 'signup';
+  // Clavier ouvert : on replie la présentation, sinon il cache le bouton « Se connecter ».
+  const [typing, setTyping] = useState(false);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const ios = Platform.OS === 'ios';
+    const subs = [
+      Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setTyping(true)),
+      Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setTyping(false)),
+    ];
+    return () => subs.forEach((x) => x.remove());
+  }, []);
   // Demandé aux adultes seulement : Ensemble est fermé aux mineurs, la réponse ne servirait à rien.
   const born = birth(month, year);
   const adult = !!born && year.length === 4 && born.age >= 18;
@@ -37,6 +49,7 @@ export default function Welcome() {
     if (signup && !agree) return Alert.alert(t('Une dernière étape'), t('Accepte les conditions d’utilisation pour continuer.'));
     if (signup && b!.age < 13) return Alert.alert(t('Compte impossible'), t('Sérénité ne peut pas encore ouvrir de compte pour toi. Parles-en à un parent.'));
     if (signup && b!.age >= 18 && !sex) return Alert.alert(t('Tu es…'), t('Choisis une réponse pour continuer.'));
+    Keyboard.dismiss();
     setLoading(true);
     try {
       if (signup) {
@@ -73,7 +86,7 @@ export default function Welcome() {
           title={signup ? t('Créez votre compte') : t('Bienvenue dans Sérénité')}
           subtitle={signup ? t('Votre prénom sera visible par les proches qui vous suivent.') : undefined}
         />
-        {!signup && (
+        {!signup && !typing && (
           <View style={{ gap: 18, paddingHorizontal: 4 }}>
             <FeatureRow icon="navigate" title={t('Trajet partagé')} text={t('Un proche vous suit en direct, jusqu’à l’arrivée.')} />
             <FeatureRow icon="megaphone" title={t('Signalements')} text={t('Ce qui se passe dans les transports, près de vous.')} />
@@ -82,8 +95,8 @@ export default function Welcome() {
         )}
         <View style={{ gap: 12 }}>
           {signup && <Field icon="person" placeholder={t('Prénom')} value={name} onChangeText={setName} autoComplete="given-name" maxLength={60} />}
-          <Field icon="message" placeholder={t('E-mail')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
-          <Field icon="lock" placeholder={t('Mot de passe')} value={password} onChangeText={setPassword} secureTextEntry autoComplete={signup ? 'new-password' : 'current-password'} textContentType={signup ? 'newPassword' : 'password'} />
+          <Field icon="message" placeholder={t('E-mail')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => passwordRef.current?.focus()} />
+          <Field ref={passwordRef} returnKeyType={signup ? 'next' : 'go'} onSubmitEditing={signup ? undefined : submit} icon="lock" placeholder={t('Mot de passe')} value={password} onChangeText={setPassword} secureTextEntry autoComplete={signup ? 'new-password' : 'current-password'} textContentType={signup ? 'newPassword' : 'password'} />
           {signup && (
             <View style={{ gap: 8, paddingTop: 4 }}>
               <Text style={type.heading}>{t('Ta date de naissance')}</Text>

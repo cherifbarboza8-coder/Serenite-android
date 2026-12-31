@@ -1,8 +1,8 @@
 name: Connexion sur iPhone
 on:
   push:
-    branches: ['apple/testflight']
-    paths: ['.github/workflows/apple-connexion.yml', '.github/connexion/**']
+    branches: ['essai/connexion']
+    paths: ['.github/workflows/apple-connexion.yml', '.github/connexion/**', 'serenite-native/**']
 permissions: {contents: read}
 jobs:
   connexion:
