@@ -44,7 +44,7 @@ export default function EnsembleTab() {
       style={{ backgroundColor: colors.bg }}
       contentContainerStyle={[styles.page, { paddingTop: insets.top + 16 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}
-      keyboardShouldPersistTaps="handled"
+      keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
     >
       <View style={{ gap: 4 }}>
         <Text style={type.hero}>{t('Ensemble')}</Text>

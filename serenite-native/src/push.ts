@@ -9,7 +9,9 @@ import { supabase } from './supabase';
 const KEY = 'serenite.alertes';
 const E2E = process.env.EXPO_PUBLIC_E2E === '1';
 const KIND = Platform.OS === 'ios' ? 'apns' : 'fcm';
-const supported = Platform.OS === 'android' || Platform.OS === 'ios';
+// iPhone : à activer quand la clé d'envoi d'Apple sera en place, sinon l'appli promettrait des alertes qui n'arrivent pas.
+const IOS_READY = false;
+const supported = Platform.OS === 'android' || (Platform.OS === 'ios' && IOS_READY);
 
 export async function status(): Promise<PushStatus> {
   if (!supported) return 'unsupported';

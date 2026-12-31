@@ -64,7 +64,7 @@ export default function AlertsScreen() {
   const web = Platform.OS === 'web';
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       {state === null ? <ActivityIndicator color={colors.primary} /> : (
         <Group>
           <Row
@@ -83,7 +83,7 @@ export default function AlertsScreen() {
         </View>
       )}
       {state === 'install' && <View style={styles.notice}><Text style={type.body}>{t('Sur iPhone : touche Partager, puis « Sur l’écran d’accueil ». Ouvre ensuite Sérénité depuis cette icône et reviens ici.')}</Text></View>}
-      {state === 'unsupported' && <View style={styles.notice}><Text style={type.body}>{web ? t('Ce navigateur n’est pas compatible. Essaie Chrome, Firefox, Edge ou Safari.') : t('Les alertes arrivent bientôt sur iPhone. En attendant, ajoute sereniteapp.com/app à ton écran d’accueil depuis Safari.')}</Text></View>}
+      {state === 'unsupported' && <View style={styles.notice}><Text style={type.body}>{web ? t('Ce navigateur n’est pas compatible. Essaie Chrome, Firefox, Edge ou Safari.') : t('Les alertes ne sont pas encore disponibles sur iPhone.')}</Text></View>}
 
       {offline && <View style={styles.notice}><Text style={type.muted}>{t('Pas de connexion. Réessaie dans un instant.')}</Text><Button title={t('Réessayer')} variant="tonal" onPress={load} /></View>}
       {on && !admin && a && (

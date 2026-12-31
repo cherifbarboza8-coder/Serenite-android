@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { call, sms } from '../src/appeler';
 import { allCountries, byCode, FALLBACK_CODE, setCountry, useCountry } from '../src/emergency';
 import { t } from '../src/i18n';
 import { colors, font, type } from '../src/theme';
@@ -29,7 +30,7 @@ export default function CountrySheet({ onDone }: { onDone?: () => void }) {
             iconColor={colors.danger}
             title={x.num}
             subtitle={x.label}
-            onPress={() => Linking.openURL(x.kind === 'sms' ? `sms:${x.num}` : `tel:${x.num}`)}
+            onPress={() => (x.kind === 'sms' ? sms(x.num) : call(x.num))}
           />
         ))}
       </Group>
@@ -49,6 +50,7 @@ export default function CountrySheet({ onDone }: { onDone?: () => void }) {
       keyExtractor={(c) => c.code}
       ListHeaderComponent={header}
       keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       renderItem={({ item: c, index }) => (
         <Pressable
           onPress={() => { setCountry(c.code); if (!onDone) router.back(); }}

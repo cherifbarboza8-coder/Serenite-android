@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Lang, setLang, t, useLang } from '../src/i18n';
@@ -67,7 +68,7 @@ export default function Account() {
     ]);
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.page}>
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <View style={styles.head}>
         <View style={styles.avatar}><Text style={styles.initial}>{(name || '?').charAt(0).toUpperCase()}</Text></View>
         <Text style={type.caption}>{session?.user.email}</Text>
@@ -108,7 +109,7 @@ export default function Account() {
       <Group>
         <Row icon="trash" iconBg={colors.dangerSoft} iconColor={colors.danger} title={t('Supprimer mon compte')} destructive onPress={remove} />
       </Group>
-      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité 6.2.0</Text>
+      <Text style={[type.caption, { textAlign: 'center' }]}>Sérénité {Constants.expoConfig?.version}</Text>
     </ScrollView>
   );
 }

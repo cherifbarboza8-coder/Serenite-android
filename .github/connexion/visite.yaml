@@ -1,0 +1,164 @@
+# Visite de tous les écrans sur un petit iPhone (session de test, aucune donnée réelle).
+appId: app.serenite.france
+---
+- launchApp: {clearState: false}
+- extendedWaitUntil: {visible: ".*Partager mon trajet.*", timeout: 60000}
+- openLink: "serenite:///"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v01-accueil
+- openLink: "serenite:///trajet"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v02-trajet
+- openLink: "serenite:///signaler"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v03-signaler
+- openLink: "serenite:///aide"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v04-aide
+- openLink: "serenite:///ensemble"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v05-ensemble
+- openLink: "serenite:///compte"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v06-compte
+- openLink: "serenite:///lieux"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v07-lieux
+- openLink: "serenite:///famille"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v08-famille
+- openLink: "serenite:///pays"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v09-pays
+- openLink: "serenite:///phrase"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v10-phrase
+- openLink: "serenite:///faux-appel"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v11-faux-appel
+- openLink: "serenite:///refuges"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v12-refuges
+- openLink: "serenite:///adresses"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v13-adresses
+- openLink: "serenite:///chez-toi"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v14-chez-toi
+- openLink: "serenite:///objet"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v15-objet
+- openLink: "serenite:///stations"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v16-stations
+- openLink: "serenite:///signalement/temoin"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v17-sig-temoin
+- openLink: "serenite:///signalement/moi"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v18-sig-moi
+- openLink: "serenite:///signalement/autres"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v19-sig-autres
+- openLink: "serenite:///signalement/profil?change=1"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v20-sig-profil
+- openLink: "serenite:///signalement/raconter"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v21-sig-raconter
+- openLink: "serenite:///ensemble/nouveau?apercu=1"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v22-ens-nouveau
+- openLink: "serenite:///ensemble/regles"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v23-ens-regles
+- openLink: "serenite:///ensemble/alertes?apercu=1"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v24-ens-alertes
+- openLink: "serenite:///mineur"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v25-min-accueil
+- openLink: "serenite:///mineur/trajet"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v26-min-trajet
+- openLink: "serenite:///mineur/aide"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v27-min-aide
+- openLink: "serenite:///mineur/pense-bete"
+- runFlow: ouvrir.yaml
+- waitForAnimationToEnd: {timeout: 6000}
+- takeScreenshot: captures/v28-min-pense
+- openLink: "serenite:///compte"
+- runFlow: ouvrir.yaml
+- tapOn: {text: "Test", optional: true}
+- inputText: "Essai"
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: captures/w1-compte-clavier
+- openLink: "serenite:///objet"
+- runFlow: ouvrir.yaml
+- tapOn: {text: "Couleur, marque.*", optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: captures/w2-objet-clavier
+- openLink: "serenite:///ensemble/nouveau?apercu=1"
+- runFlow: ouvrir.yaml
+- tapOn: {text: "Direction ou arrêt.*", optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: captures/w3-depart-clavier
+- openLink: "serenite:///famille"
+- runFlow: ouvrir.yaml
+- tapOn: {text: "Ton numéro.*", optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: captures/w4-famille-clavier
+- openLink: "serenite:///"
+- runFlow: ouvrir.yaml
+- tapOn: "SOS.*"
+- waitForAnimationToEnd: {timeout: 4000}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: captures/w5-sos
+- tapOn: "Appeler le .*"
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: captures/w6-appel
+- tapOn: {text: "OK", optional: true}
+- tapOn: {text: "Fermer", optional: true}
+- openLink: "serenite:///trajet"
+- runFlow: ouvrir.yaml
+- tapOn: "Où allez-vous.*"
+- inputText: "Gare de Lyon"
+- extendedWaitUntil: {visible: ".*Gare de Lyon.*Paris.*|.*Paris.*", timeout: 15000, optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: captures/w7-recherche
+- tapOn: {text: ".*Paris.*", index: 0, optional: true}
+- scrollUntilVisible: {element: {text: "Démarrer et envoyer le lien"}, direction: DOWN, timeout: 20000}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: captures/w8-pret
+- tapOn: "Démarrer et envoyer le lien"
+- waitForAnimationToEnd: {timeout: 8000}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: captures/w9-partage

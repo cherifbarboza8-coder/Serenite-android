@@ -21,7 +21,7 @@ export default function Stations() {
   const typed = q.trim().length > 0;
   const list = typed ? searchStations(q, here, kind).slice(0, 25) : here ? stationsNear(here, 3000, kind).slice(0, 8) : [];
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <Text style={type.title}>{t('Stations')}</Text>
       <Field icon="search" placeholder={t('Nom de la station')} value={q} onChangeText={setQ} maxLength={60} autoCorrect={false} />
       <View style={styles.wrap}>{KINDS.map((k) => <Chip key={k.label} label={t(k.label)} selected={kind === k.id} onPress={() => setKind(k.id)} />)}</View>

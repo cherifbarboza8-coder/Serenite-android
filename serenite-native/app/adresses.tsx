@@ -5,6 +5,7 @@ import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { call } from '../src/appeler';
 import { allCountries } from '../src/emergency';
 import { distanceM, Embassy, fetchEmbassies, fetchPois, formatDistance, LatLng, mapsLink, Poi } from '../src/geo';
 import { t } from '../src/i18n';
@@ -72,7 +73,7 @@ export default function UsefulAddresses() {
           mine.map((e) => (
             <Row key={e.id} icon="embassy" iconBg="#E6EEFA" iconColor="#2F5DA8" title={e.name}
               subtitle={`${e.kind === 'consulate' ? t('Consulat') : t('Ambassade')} · ${dist(e)}${e.phone ? ` · ${e.phone}` : ''}`}
-              onPress={() => (e.phone ? Linking.openURL(`tel:${e.phone.replace(/\s/g, '')}`) : open(e))} />
+              onPress={() => (e.phone ? call(e.phone.replace(/\s/g, '')) : open(e))} />
           ))
         )}
       </Group>

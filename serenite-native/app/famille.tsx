@@ -30,6 +30,9 @@ export default function FamilyScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+        {kids.length > 0 && push === 'unsupported' && Platform.OS === 'ios' && (
+          <Group><Row icon="bell" title={t('Les alertes ne sont pas encore disponibles sur iPhone.')} subtitle={t('Sans elles, tu ne verras ses messages qu’en ouvrant l’appli.')} /></Group>
+        )}
         {kids.length > 0 && (push === 'off' || push === 'denied' || push === 'install') && (
           <Group>
             <Row icon="bell" iconBg={colors.accentSoft} iconColor={colors.accent} title={push === 'install' ? t('Ajoute le site à l’écran d’accueil') : t('Active les alertes')}

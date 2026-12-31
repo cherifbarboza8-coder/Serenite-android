@@ -265,9 +265,7 @@ function NewTrip({ onStarted }: { onStarted: (t: Trip) => void }) {
       <View style={{ gap: 4 }}>
         <Text style={[type.caption, { textAlign: 'center' }]}>{dest ? t('Lien privé, il expire tout seul.') : t('Choisis d’abord où tu vas.')}</Text>
         <Collapsible title={t('Limites du suivi')}>
-          <Text style={type.muted}>
-            Le suivi dépend du GPS, de la batterie et du réseau de ton téléphone. Sérénité ne prévient pas les secours à ta place : en danger, appelle le numéro d’urgence. Le lien n’est visible que par les personnes à qui tu l’envoies, pendant le trajet puis 2 h après.
-          </Text>
+          <Text style={type.muted}>{t('Le suivi dépend du GPS, de la batterie et du réseau de ton téléphone. Sérénité ne prévient pas les secours à ta place : en danger, appelle le numéro d’urgence. Le lien n’est visible que par les personnes à qui tu l’envoies, pendant le trajet puis 2 h après.')}</Text>
         </Collapsible>
       </View>
 
@@ -373,7 +371,7 @@ function ActiveTrip({ trip, onEnded }: { trip: Trip; onEnded: () => void }) {
           <Text style={type.muted}>{cur.contact_name ? t('Pour {nom}. Vérifie que le lien a bien été reçu.', { nom: cur.contact_name }) : t('Vérifie que ton proche a bien reçu le lien.')}</Text>
           {cur.destination_label ? (
             <Text style={type.muted} numberOfLines={2}>
-              {cur.destination_label.split(',')[0]}{me && dest ? ` · encore ${formatDistance(distanceM(me, dest))}` : ''}
+              {cur.destination_label.split(',')[0]}{me && dest ? ` · ${t('encore {d}', { d: formatDistance(distanceM(me, dest)) })}` : ''}
             </Text>
           ) : null}
           {!me && <Text style={type.caption}>{t('En attente de la première position GPS…')}</Text>}

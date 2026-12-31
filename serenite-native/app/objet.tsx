@@ -51,7 +51,7 @@ export default function LostItem() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView contentContainerStyle={[styles.page, { paddingBottom: 28 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.page, { paddingBottom: 28 }]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Text style={type.title}>{t('Que s’est-il passé ?')}</Text>
         <Segmented<Mode> options={[{ id: 'perdu', label: t('Perdu'), icon: 'suitcase' }, { id: 'vole', label: t('Volé'), icon: 'mask' }, { id: 'trouve', label: t('J’ai trouvé'), icon: 'hand' }]} value={mode} onChange={setMode} />
 

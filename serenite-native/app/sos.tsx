@@ -1,7 +1,8 @@
 import { t } from '../src/i18n';
 import { router } from 'expo-router';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { call } from '../src/appeler';
 import { mainNumber, useHere } from '../src/emergency';
 import { onIdfNetwork } from '../src/stations';
 import { colors, font, radius } from '../src/theme';
@@ -23,14 +24,14 @@ export default function SOS() {
         </Pressable>
       </View>
 
-      <Pressable onPress={() => { tap(); Linking.openURL(`tel:${main.num}`); }} style={styles.call} accessibilityRole="button" accessibilityLabel={t('Appeler le {num}', { num: main.num })}>
+      <Pressable onPress={() => { tap(); call(main.num); }} style={styles.call} accessibilityRole="button" accessibilityLabel={t('Appeler le {num}', { num: main.num })}>
         <Icon name="phone" size={34} color={colors.danger} />
         <Text style={styles.callNum}>{main.num}</Text>
         <Text style={styles.callLabel}>{main.label} · {country.code === '--' ? t('partout') : country.name}</Text>
       </Pressable>
 
       <View style={styles.more}>
-        {onIdfNetwork(here) && <Pressable onPress={() => { tap(); Linking.openURL('tel:3117'); }} style={styles.small} accessibilityRole="button" accessibilityLabel={t('Appeler le 3117, alerte dans les transports')}><Icon name="subway" size={18} color="#fff" /><Text style={styles.smallText}>{t('3117 · Transports')}</Text></Pressable>}
+        {onIdfNetwork(here) && <Pressable onPress={() => { tap(); call('3117'); }} style={styles.small} accessibilityRole="button" accessibilityLabel={t('Appeler le 3117, alerte dans les transports')}><Icon name="subway" size={18} color="#fff" /><Text style={styles.smallText}>{t('3117 · Transports')}</Text></Pressable>}
         <Pressable onPress={() => { router.back(); router.push('/faux-appel'); }} style={styles.small}><Icon name="phone" size={18} color="#fff" /><Text style={styles.smallText}>{t('Faux appel')}</Text></Pressable>
         <Pressable onPress={() => { router.back(); router.push('/pays'); }} style={styles.small}><Icon name="globe" size={18} color="#fff" /><Text style={styles.smallText}>{t('Tous les numéros')}</Text></Pressable>
         <Pressable onPress={() => { router.back(); router.push('/phrase'); }} style={styles.small}><Icon name="translate" size={18} color="#fff" /><Text style={styles.smallText}>{t('Phrase locale')}</Text></Pressable>

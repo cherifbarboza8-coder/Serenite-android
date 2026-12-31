@@ -1,7 +1,8 @@
 // En danger chez toi : violences conjugales ou familiales.
 // Numéros d'aide, gestes utiles, et la sortie rapide toujours à portée de pouce.
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { call, sms as write } from '../src/appeler';
 import { mainNumber, useCountry } from '../src/emergency';
 import { t } from '../src/i18n';
 import { quickExit } from '../src/sortie';
@@ -32,7 +33,7 @@ export default function AtHome() {
   const country = useCountry();
   const main = mainNumber(country);
   const lines = HOTLINES[country.code] ?? [];
-  const dial = (num: string, sms?: boolean) => { tap(); Linking.openURL(sms ? `sms:${num}` : `tel:${num}`); };
+  const dial = (num: string, sms?: boolean) => { tap(); if (sms) write(num); else call(num); };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
