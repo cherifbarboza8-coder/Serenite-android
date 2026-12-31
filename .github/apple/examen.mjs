@@ -1,4 +1,4 @@
-// Envoie la version 27 à l'examen bêta d'Apple (accord donné le 29/12/2026 à 14:09).
+// Envoie la version 28 à l'examen bêta d'Apple (accord donné le 31/12/2026 à 11:07).
 // Relancé plus tard : n'envoie rien une 2e fois ; si Apple a accepté, active le lien d'invitation.
 import { createPrivateKey, sign } from 'node:crypto';
 const { ID, ISS, P8 } = process.env;
@@ -12,7 +12,7 @@ const api = async (method, path, data) => {
   return j;
 };
 const APP = '6853336233';
-const build = (await api('GET', `builds?filter[app]=${APP}&filter[version]=27&limit=1`)).data[0];
+const build = (await api('GET', `builds?filter[app]=${APP}&filter[version]=28&limit=1`)).data[0];
 const g = (await api('GET', `betaGroups?filter[app]=${APP}`)).data.find((x) => x.attributes.name === 'Testeurs iPhone');
 const f = (await api('GET', `apps/${APP}/betaAppReviewDetail`)).data.attributes;
 const vides = ['contactFirstName', 'contactLastName', 'contactPhone', 'contactEmail', 'demoAccountName', 'demoAccountPassword', 'notes'].filter((k) => !f[k]);
