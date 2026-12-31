@@ -3,7 +3,8 @@ appId: app.serenite.france
 ---
 - launchApp: {clearState: false}
 - extendedWaitUntil: {visible: ".*Partager mon trajet.*", timeout: 60000}
-- tapOn: "Urgences.*|.*112.*17.*"
+- openLink: "serenite:///pays"
+- runFlow: ouvrir.yaml
 - waitForAnimationToEnd: {timeout: 4000}
 - takeScreenshot: captures/a1-pays
 - tapOn: "Fermer"
