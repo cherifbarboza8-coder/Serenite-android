@@ -1,6 +1,6 @@
 import SegmentedControlBase from '@react-native-segmented-control/segmented-control';
 import * as Haptics from 'expo-haptics';
-import React, { ReactNode, useState } from 'react';
+import React, { ComponentRef, ReactNode, Ref, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
