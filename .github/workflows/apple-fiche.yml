@@ -11,9 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: {persist-credentials: false}
-      - run: node .github/fiche/envoyer.mjs
+      - run: node .github/fiche/verif.mjs
         env:
           ID: ${{ secrets.ASC_KEY_ID }}
           ISS: ${{ secrets.ASC_ISSUER_ID }}
           P8: ${{ secrets.ASC_KEY_P8 }}
-          ENVOYER: oui
