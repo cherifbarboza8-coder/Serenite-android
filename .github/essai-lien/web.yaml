@@ -1,0 +1,13 @@
+appId: com.apple.mobilesafari
+---
+- waitForAnimationToEnd: {timeout: 15000}
+- takeScreenshot: captures/w1-arrivee
+- tapOn: {text: "Créer un compte", optional: true}
+- waitForAnimationToEnd: {timeout: 5000}
+- takeScreenshot: captures/w2-inscription
+- tapOn: {text: "Prénom", optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: captures/w3-clavier
+- swipe: {start: "50%,70%", end: "50%,25%", duration: 600}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: captures/w4-bas

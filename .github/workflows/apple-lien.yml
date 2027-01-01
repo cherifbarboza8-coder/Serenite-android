@@ -1,0 +1,53 @@
+name: Parcours testeur
+on:
+  push:
+    branches: ['essai/connexion']
+    paths: ['.github/workflows/apple-lien.yml', '.github/essai-lien/**']
+permissions: {contents: read}
+jobs:
+  parcours:
+    runs-on: macos-26
+    timeout-minutes: 40
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v5
+      - run: node .github/essai-lien/lien.mjs
+        env:
+          ID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 17}
+      - name: Ouvrir les liens sur un iPhone
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          export PATH="$PATH:$HOME/.maestro/bin" MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
+          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[(k,x['name'],x['udid']) for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone') and 'Pro' not in x['name'] and 'Air' not in x['name']]; l.sort(); print(l[-1][2])")
+          xcrun simctl boot "$U" && xcrun simctl bootstatus "$U" -b
+          xcrun simctl spawn "$U" defaults write -g AppleLanguages -array fr-FR
+          xcrun simctl spawn "$U" defaults write -g AppleLocale -string fr_FR
+          xcrun simctl shutdown "$U" && xcrun simctl boot "$U" && xcrun simctl bootstatus "$U" -b
+          mkdir -p captures; photo(){ xcrun simctl io "$U" screenshot "captures/$1.png"; }
+          xcrun simctl openurl "$U" "$(cat $RUNNER_TEMP/lien)"; sleep 40; photo l1-invitation
+          cat > bas.yaml <<'Y'
+          appId: com.apple.mobilesafari
+          ---
+          - swipe: {start: "50%,75%", end: "50%,25%", duration: 500}
+          - waitForAnimationToEnd: {timeout: 4000}
+          - takeScreenshot: captures/l2-invitation-bas
+          - swipe: {start: "50%,75%", end: "50%,25%", duration: 500}
+          - waitForAnimationToEnd: {timeout: 4000}
+          - takeScreenshot: captures/l3-invitation-bas
+          Y
+          maestro --device "$U" test bas.yaml || true
+          xcrun simctl openurl "$U" "https://sereniteapp.com/"; sleep 20; photo s1-site
+          xcrun simctl openurl "$U" "https://sereniteapp.com/app"; sleep 25; cp .github/essai-lien/web.yaml .
+          maestro --device "$U" test web.yaml || true
+          photo fin; ls captures
+      - name: Garder les captures
+        if: always()
+        run: |
+          mkdir -p /tmp/c && cp captures/* /tmp/c/ && cd /tmp/c && git init -q -b apple-parcours
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -qm "Parcours testeur ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" apple-parcours
