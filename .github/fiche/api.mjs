@@ -7,6 +7,6 @@ export const APP = '6853336233';
 export const api = async (method, path, body, v = 'v1') => {
   const r = await fetch(`https://api.appstoreconnect.apple.com/${v}/` + path, { method, headers: { authorization: 'Bearer ' + jwt, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`${method} ${path.split('?')[0]} ${r.status} ${j.errors?.map((e) => e.code + ' ' + e.detail).join(' ; ')}`);
+  if (!r.ok) throw Object.assign(new Error(`${method} ${path.split('?')[0]} ${r.status} ${j.errors?.map((e) => e.code + ' ' + e.detail).join(' ; ')}`), { details: j.errors?.flatMap((e) => Object.values(e.meta?.associatedErrors ?? {}).flat().map((a) => a.code + ' ' + a.detail)) });
   return j;
 };
