@@ -1,6 +1,6 @@
 // Envoie la version 28 à l'examen bêta d'Apple (accord donné le 31/12/2026 à 11:07).
 // Relancé plus tard : n'envoie rien une 2e fois ; si Apple a accepté, active le lien d'invitation.
-import { createPrivateKey, sign } from 'node:crypto';
+import { publicEncrypt, createPrivateKey, sign } from 'node:crypto';
 const { ID, ISS, P8 } = process.env;
 const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), t = Math.floor(Date.now() / 1000);
 const h = b({ alg: 'ES256', kid: ID.trim(), typ: 'JWT' }) + '.' + b({ iss: ISS.trim(), iat: t, exp: t + 600, aud: 'appstoreconnect-v1' });
@@ -34,5 +34,16 @@ console.log('État pour les testeurs :', d.externalBuildState);
 
 if (s?.attributes.betaReviewState === 'APPROVED') {
   const p = g.attributes.publicLinkEnabled ? g : (await api('PATCH', `betaGroups/${g.id}`, { type: 'betaGroups', id: g.id, attributes: { publicLinkEnabled: true, publicLinkLimitEnabled: true, publicLinkLimit: 100 } })).data;
+  // Dépôt public : l'adresse n'est écrite que chiffrée (clé publique ci-dessous).
+  const pub = `-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAun7oAmymfRwZBZ1bJiXn
+KU9Yukwfk4V4UYXispz6Av4jN7Y3HMxC33rsqicLBMk80sAR6D/EfCQiwZRBBHJm
+AxG1eeBdGGn2TLqNnnHB92mG9XQwB1G7CafpKuUafNw/xWQFeWwzIHTv7N85gaet
+mnnOihdzVV1sjLN/uBVJM6ex8O05Lyti2ZEaAcYc7SgFlAt5vIXBSTW2ba/5x0IS
+PZnyRPFbseFfKRgAytXQV8KL4qjxlvsmnQX6adtrRLylIVGu8gZKW5JXmP8j+4VS
+DpVwO1hnQnKFHSseTZXDUiHWywV0i/UCvS2mruc+L3H/S8Fl09oETmg6wzy33vfG
+hQIDAQAB
+-----END PUBLIC KEY-----`;
+  console.log('Lien chiffré :', publicEncrypt(pub, Buffer.from(p.attributes.publicLink ?? '')).toString('base64'));
   console.log('Lien : actif', p.attributes.publicLinkEnabled, 'limite', p.attributes.publicLinkLimit);
 }
