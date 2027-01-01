@@ -1,0 +1,18 @@
+name: Fiche App Store
+on:
+  push:
+    branches: ['essai/connexion']
+    paths: ['.github/workflows/apple-fiche.yml', '.github/fiche/**']
+permissions: {contents: read}
+jobs:
+  fiche:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with: {persist-credentials: false}
+      - run: node .github/fiche/lire.mjs
+        env:
+          ID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
